@@ -1,0 +1,122 @@
+{
+  "action_id": "production_patterns",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Production-ready FastAPI applications require advanced patterns beyond basic tutorials. This section covers critical production concerns: parameterized dependencies for flexible code reuse, OAuth2 scopes for fine-grained permissions following industry standards (used by Facebook, Google, GitHub), proxy configurations for deployment behind load balancers, JSON serialization for database compatibility, and partial updates for efficient data handling. These patterns are essential for applications that need to scale, integrate with authentication providers, work behind reverse proxies, and handle real-world data persistence scenarios.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement advanced dependency patterns using callable instances.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a class with __init__ to parameterize the dependency",
+        "Declare a __call__ method that FastAPI will use to check parameters",
+        "Create an instance of the class with specific parameters",
+        "Use the instance in Depends() instead of the class itself"
+      ],
+      "contextual_support": "In Python, you can make an instance of a class 'callable' by declaring a __call__ method. This allows you to parameterize dependencies without declaring many different functions or classes. For example, to check if query parameter 'q' contains fixed content that you can customize, create a FixedContentQueryChecker class with __init__ to set the fixed_content, and __call__ to perform the check. FastAPI uses __call__ to check for additional parameters and sub-dependencies.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure OAuth2 security scheme with scopes for fine-grained permissions.",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Define OAuth2 security scheme with available scopes as a dict",
+        "Modify token path operation to return scopes in JWT",
+        "Use Security instead of Depends to declare scope requirements",
+        "Access SecurityScopes parameter in dependency functions to verify scopes"
+      ],
+      "contextual_support": "OAuth2 scopes are strings separated by spaces representing permissions (e.g., 'users:read', 'users:write'). In OpenAPI, you define scopes in security schemes - they show up in API docs when users log in. The Security function is a subclass of Depends with an extra scopes parameter. SecurityScopes is similar to Request - it provides a scopes property with all required scopes from the dependency tree, and scope_str attribute with scopes as a space-separated string for the WWW-Authenticate header. Warning: OAuth2 with scopes can be overkill for many applications - you don't necessarily need it and can handle authentication however you want.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure FastAPI to work behind a proxy with forwarded headers.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Start FastAPI CLI with --forwarded-allow-ips option to trust proxy IPs",
+        "Configure proxy to add X-Forwarded-For, X-Forwarded-Proto, and X-Forwarded-Host headers",
+        "Test that redirects use correct HTTPS URLs from forwarded headers"
+      ],
+      "contextual_support": "Proxies like Traefik or Nginx handle HTTPS certificates and set forwarded headers before sending requests to your server. The server won't interpret these headers by default for security. Use --forwarded-allow-ips='*' to trust all incoming IPs if your server is only accessed by the proxy. This enables correct HTTPS redirects - for example, redirecting /items to https://mysuperapp.com/items/ instead of http://localhost:8000/items/. The proxy adds X-Forwarded-For (client IP), X-Forwarded-Proto (https), and X-Forwarded-Host (mysuperapp.com) headers that FastAPI uses when configured.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure root_path for proxies with stripped path prefixes.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Add --root-path command line option with the prefix path (e.g., /api/v1)",
+        "Configure proxy to strip the path prefix before forwarding to app server",
+        "Verify OpenAPI schema includes correct server URL with path prefix",
+        "Alternatively, set root_path parameter when creating FastAPI app"
+      ],
+      "contextual_support": "A proxy with stripped path prefix means you declare paths like /app in code, but the proxy serves your FastAPI application under a path like /api/v1, so /app is actually served at /api/v1/app. The proxy strips the /api/v1 prefix before sending requests to your app server. Without root_path configuration, the docs UI can't find the OpenAPI schema because it looks for /openapi.json instead of /api/v1/openapi.json. The root_path mechanism (from ASGI specification) tells FastAPI to create the correct server URL in OpenAPI schema. The server won't use root_path for routing - Uvicorn still expects the proxy to access it at the original path.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Use jsonable_encoder to convert data types for database storage.",
+      "guidance_pattern": "Defaults",
+      "subtasks": [
+        "Import jsonable_encoder from fastapi.encoders",
+        "Convert Pydantic models to JSON-compatible dicts using jsonable_encoder()",
+        "Store the encoded data in your database"
+      ],
+      "contextual_support": "Some databases only receive JSON compatible data and don't accept Python types like datetime objects or Pydantic models. The jsonable_encoder() function converts these to JSON-compatible versions - for example, datetime to ISO format strings, and Pydantic models to dicts. It returns a Python standard data structure (dict, list, etc.) with values compatible with JSON, not a JSON string. The result can be encoded with json.dumps(). FastAPI uses jsonable_encoder internally for data conversion.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement partial updates using PATCH with Pydantic's exclude_unset.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Use HTTP PATCH operation instead of PUT for partial updates",
+        "Retrieve the stored data from database",
+        "Put stored data in a Pydantic model",
+        "Generate dict from input model using exclude_unset=True to omit default values",
+        "Create copy of stored model using model_copy(update=update_data)",
+        "Convert updated model using jsonable_encoder for database storage",
+        "Save updated data to database and return updated model"
+      ],
+      "contextual_support": "PUT replaces entire resources - missing fields get default values. PATCH partially updates data, sending only fields to change. Use exclude_unset in model_dump(exclude_unset=True) to generate a dict with only explicitly set data, excluding defaults. This ensures you update only user-provided values, not all fields with defaults. Then use model_copy(update=update_data) to create a copy of the stored model with only changed attributes. Note: Input models are still validated, so for partial updates where all attributes are optional, mark all attributes as optional (with default values or None). For Pydantic v2, use model_dump() and model_copy() instead of dict() and copy().",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Understand advanced dependency patterns with yield for production scenarios.",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Use Depends(scope='function') to execute exit code right after path operation finishes",
+        "Use Depends(scope='request') (default) to execute exit code after response is sent",
+        "For early resource release with StreamingResponse, explicitly close resources when done",
+        "Avoid using dependency resources in background tasks - create independent resources instead"
+      ],
+      "contextual_support": "FastAPI 0.121.0 added support for scope parameter in dependencies with yield. With scope='function', exit code runs before the response is sent; with scope='request' (default), it runs after. This matters for StreamingResponse - if a database session closes before streaming finishes, the stream can't use it. For specific use cases needing early closing (e.g., database session only used for auth, not in streaming response), you can explicitly close resources with session.close(). Background tasks should use independent resources with their own database connections, not shared resources from dependencies with yield. This leads to cleaner code.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand production-ready patterns including: parameterized dependencies for flexible code reuse, OAuth2 scopes for fine-grained authorization (the mechanism used by major authentication providers), proxy configurations with forwarded headers and stripped path prefixes, JSON encoding for database compatibility, and partial updates with PATCH. These patterns enable your FastAPI application to handle real-world production requirements: working behind load balancers, integrating with OAuth2 providers, storing complex data types in databases, and efficiently updating resources. The advanced dependency patterns with yield and scope control give you precise control over resource management for streaming responses and background tasks.",
+      "next_action": "For comprehensive deployment, explore the deployment documentation to learn about HTTPS, Docker containers, and running with production servers. To see these patterns in action, check the full code examples in the FastAPI repository. Consider implementing security best practices from the Security section for a complete production setup."
+    }
+  ]
+}
