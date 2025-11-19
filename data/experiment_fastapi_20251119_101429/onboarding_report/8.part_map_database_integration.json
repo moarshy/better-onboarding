@@ -1,0 +1,175 @@
+{
+  "action_id": "database_integration",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "FastAPI doesn't require you to use a SQL database, but you can use any database you want. Here we'll see an example using SQLModel, which is built on top of SQLAlchemy and Pydantic. SQLModel was made by the same author of FastAPI to be the perfect match for FastAPI applications that need to use SQL databases. It supports any database supported by SQLAlchemy including PostgreSQL, MySQL, SQLite, Oracle, and Microsoft SQL Server. In this example, we'll use SQLite because it uses a single file and Python has integrated support, so you can copy this example and run it as is. Later, for your production application, you might want to use a database server like PostgreSQL.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Install SQLModel and set up the basic database integration.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create your virtual environment and activate it",
+        "Install sqlmodel using pip install sqlmodel",
+        "Import SQLModel and create database models with table=True",
+        "Set up Field with primary_key=True for the id column",
+        "Add Field with index=True for columns that need faster lookups"
+      ],
+      "contextual_support": "The documentation explains that table=True tells SQLModel this is a table model that should represent a table in the SQL database, not just a data model. Field(primary_key=True) designates the primary key, and Field(index=True) creates a SQL index for faster lookups. The type annotations (like int | None and str) determine the SQL column types (INTEGER NULLABLE and TEXT/VARCHAR).",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create the database engine and session management.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a SQLModel engine that holds connections to the database",
+        "Use check_same_thread=False for SQLite to allow FastAPI to use the database in different threads",
+        "Add a function that uses SQLModel.metadata.create_all(engine) to create tables",
+        "Create a Session dependency with yield that provides a new Session for each request",
+        "Create an Annotated dependency SessionDep to simplify code"
+      ],
+      "contextual_support": "The engine holds the connections to the database - you have one single engine object for all your code to connect to the same database. A Session stores objects in memory and keeps track of changes, then uses the engine to communicate with the database. The dependency with yield ensures we use a single session per request. Using check_same_thread=False is necessary as one single request could use more than one thread (for example in dependencies).",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up database table creation on application startup.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create the database tables on an application startup event",
+        "Use the create_db_and_tables function in the startup event handler"
+      ],
+      "contextual_support": "Tables are created on application startup for development. For production, you would probably use a migration script that runs before you start your app. SQLModel will have migration utilities wrapping Alembic, but for now you can use Alembic directly.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement basic CRUD operations with a single model.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a POST endpoint to create heroes - receive Hero from JSON body, add to Session, commit, refresh, and return",
+        "Create a GET endpoint to read heroes - use select() with limit and offset for pagination",
+        "Create a GET endpoint to read one hero by ID - use select() to filter by ID",
+        "Create a DELETE endpoint to delete a hero - get from database, delete from session, commit"
+      ],
+      "contextual_support": "Each SQLModel model is also a Pydantic model, so you can use it in the same type annotations. The SessionDep dependency provides the database session for each operation. Use session.add() to add new records, session.exec(select()) to query, session.delete() to remove records, and session.commit() to persist changes.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": "You can run the app and test the basic database integration.",
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Run 'fastapi dev main.py' and go to the /docs UI. You will see that FastAPI is using these models to document the API, and it will use them to serialize and validate the data too.",
+      "next_action": "Refactor to use multiple models for increased security and versatility"
+    },
+    {
+      "type": "prompt",
+      "content": "Now let's refactor this app to increase security and versatility. In the previous app, the UI lets the client decide the id of the Hero to create - we shouldn't let that happen as they could overwrite an existing id. Deciding the id should be done by the backend or database, not by the client. Additionally, we create a secret_name for the hero, but we're returning it everywhere - that's not very secret. We'll fix these things by adding a few extra models using SQLModel's inheritance feature to avoid duplicating fields.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create multiple models using inheritance for better security.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create HeroBase with shared fields (name, age) that all models inherit from",
+        "Create Hero table model (with table=True) that includes id and secret_name",
+        "Create HeroPublic data model that inherits HeroBase and re-declares id as int (not None) - excludes secret_name",
+        "Create HeroCreate data model with fields for client input including secret_name but not id",
+        "Create HeroUpdate data model with all fields optional (type includes None, default value None)"
+      ],
+      "contextual_support": "In SQLModel, any model class with table=True is a table model, and without it is a data model (essentially Pydantic models). Using inheritance avoids duplicating fields. HeroPublic ensures id is always available as int (never None) which is very useful for API clients and automatically generated clients. HeroCreate receives secret_name from clients but won't return it in responses (similar to how you'd handle passwords - receive but don't return, and hash before storing). HeroUpdate makes all fields optional so clients can send just the fields they want to update.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Update CRUD operations to use multiple models.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Update create endpoint to receive HeroCreate and use response_model=HeroPublic",
+        "Update read heroes endpoint to use response_model=list[HeroPublic]",
+        "Update read one hero endpoint to use response_model=HeroPublic",
+        "Add update hero endpoint using HTTP PATCH with HeroUpdate input and response_model=HeroPublic",
+        "Keep delete endpoint mostly the same"
+      ],
+      "contextual_support": "Use response_model instead of return type annotation because the actual return value is a Hero table model, not HeroPublic. This tells FastAPI to validate and serialize correctly without interfering with type annotations and editor help. For updates, use exclude_unset=True to get only the data sent by the client (excluding default values), then use hero_db.sqlmodel_update(hero_data) to update the database record.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": "You can run the refactored app and verify the security improvements.",
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Run 'fastapi dev main.py' again and go to the /docs API UI. You will see that it is now updated and won't expect to receive the id from the client when creating a hero, and secret names are no longer exposed in responses.",
+      "next_action": "Learn more at the SQLModel docs - there's a longer mini tutorial on using SQLModel with FastAPI"
+    },
+    {
+      "type": "prompt",
+      "content": "FastAPI supports dependencies that do extra steps after finishing using yield instead of return. This is useful for creating database sessions and ensuring they are properly closed after use. Dependencies with yield can execute code before creating a response (prior to yield), inject values into path operations (the yielded value), and execute cleanup code after the response (code following the yield statement).",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement database dependencies with yield for proper session management.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a dependency function that creates a database session before yield",
+        "Yield the session to make it available to path operations",
+        "Add cleanup code after yield to close the session",
+        "Use try/finally blocks to ensure cleanup runs even if exceptions occur",
+        "Optionally use try/except to catch and handle specific exceptions"
+      ],
+      "contextual_support": "Only the code prior to and including the yield statement is executed before creating a response. The yielded value is what is injected into path operations and other dependencies. The code following yield is executed after the response. Using try/finally ensures exit steps are executed regardless of exceptions. Using except allows you to catch specific exceptions and handle them (e.g., raise HTTPException). Make sure to use yield only once per dependency. You can use async or regular functions - FastAPI will handle both correctly.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Understand advanced dependency patterns with yield.",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Use sub-dependencies with yield to create dependency trees",
+        "Combine dependencies with yield and regular return dependencies",
+        "Use except to catch exceptions and optionally raise HTTPException",
+        "Always re-raise exceptions in except blocks unless raising a new HTTPException",
+        "Use scope parameter in Depends() to control when dependencies close"
+      ],
+      "contextual_support": "FastAPI ensures exit code in dependencies with yield runs in the correct order, even with complex sub-dependency trees. If you catch an exception with except and don't re-raise it, FastAPI won't notice the exception and the server won't have logs. Always re-raise with 'raise' unless raising a new HTTPException. Use Depends(scope='function') to close the dependency after the path operation function returns but before the response is sent. Use scope='request' (default for yield dependencies) to close after the response is sent. Context managers are used internally by FastAPI to achieve this behavior.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": "You now understand how to properly manage database sessions using dependencies with yield.",
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Dependencies with yield provide a clean way to manage resources like database sessions with proper setup and teardown. FastAPI handles the execution order automatically, ensuring cleanup code runs at the right time even with complex dependency trees and exceptions.",
+      "next_action": "For more advanced use cases, read about Advanced Dependencies in the advanced guide section"
+    }
+  ]
+}

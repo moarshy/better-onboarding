@@ -1,0 +1,138 @@
+{
+  "action_id": "deployment_preparation",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Deploying a FastAPI application is relatively easy. To deploy an application means to perform the necessary steps to make it available to users. For a web API, it normally involves putting it in a remote machine with a server program that provides good performance, stability, etc. This is in contrast to development stages where you are constantly changing code. There are several ways to deploy depending on your specific use case and tools. You should keep in mind several main concepts when deploying: Security (HTTPS), Running on startup, Restarts, Replication (number of processes), Memory, and Previous steps before starting.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "When deploying a FastAPI application, there are several concepts you probably care about to find the most appropriate way to deploy. The ultimate objective is to serve your API clients in a way that is secure, avoids disruptions, and uses compute resources as efficiently as possible. Understanding these conceptual ideas helps you evaluate and design the best way to deploy your own APIs. These concepts apply to any type of web API.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Learn about HTTPS security concepts for deployment.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Understand that HTTPS requires server certificates from a third party",
+        "Recognize that certificates have a lifetime and need renewal",
+        "Know that encryption happens at the TCP level, before HTTP",
+        "Learn about TLS Termination Proxy and its role",
+        "Understand SNI extension for multiple HTTPS certificates per IP",
+        "Learn about Let's Encrypt for free automated HTTPS certificates"
+      ],
+      "contextual_support": "HTTPS is complex - it's not just something that is 'enabled'. The server needs certificates from third parties that expire and need renewal. A TLS Termination Proxy handles HTTPS certificates and encrypts/decrypts traffic before passing to your application. Let's Encrypt provides free automated certificates that are short-lived (about 3 months) for better security.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure TLS Termination Proxy for HTTPS.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Choose a TLS Termination Proxy tool (Traefik, Caddy, Nginx, HAProxy)",
+        "Configure the proxy to handle HTTPS certificates",
+        "Set up automatic certificate renewals",
+        "Configure proxy forwarded headers for the application server",
+        "Use --forwarded-allow-ips CLI option with FastAPI to trust proxy headers"
+      ],
+      "contextual_support": "Tools like Traefik and Caddy automatically handle certificate renewals. Nginx and HAProxy require external components like Certbot. The proxy sits between clients and your FastAPI app, handling all HTTPS encryption/decryption. Your FastAPI app receives plain HTTP requests from the proxy, so you need to configure it to trust forwarded headers to know about the original HTTPS connection.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Pin FastAPI version for production stability.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Identify the current FastAPI version that works with your application",
+        "Add exact version pinning to requirements.txt (e.g., fastapi[standard]==0.112.0)",
+        "Alternatively use range pinning (e.g., fastapi[standard]>=0.112.0,<0.113.0)",
+        "Let FastAPI manage Starlette version automatically",
+        "Pin Pydantic to compatible versions (e.g., pydantic>=2.7.0,<3.0.0)"
+      ],
+      "contextual_support": "FastAPI is in 0.x.x versions, meaning each version could have breaking changes following Semantic Versioning. PATCH versions (last number) are for bug fixes only. MINOR versions (middle number) may include breaking changes and new features. You should pin your version to avoid unexpected breaks in production. Don't pin Starlette - let FastAPI use the correct version.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up automatic startup and restart mechanisms.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Choose a tool to run application on startup (Docker, Kubernetes, Systemd, Supervisor)",
+        "Configure the tool to start FastAPI server automatically on boot",
+        "Enable automatic restart after crashes",
+        "Test that the application restarts after failures",
+        "Ensure external component manages restarts since crashed app cannot restart itself"
+      ],
+      "contextual_support": "When your connection to a remote server is lost, the running process will die. If the server restarts, you won't notice and your API will stay dead. You need a separate program to ensure your application runs on startup and restarts after crashes. FastAPI handles individual request errors gracefully with 500 errors, but bigger errors can crash the entire application. The same tool handling startup typically also handles automatic restarts.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure server workers for replication and performance.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Decide how many worker processes you need based on CPU cores",
+        "Use --workers option with fastapi or uvicorn command (e.g., fastapi run --workers 4)",
+        "Understand that each worker consumes separate memory",
+        "Calculate total memory usage (workers × memory per worker)",
+        "Ensure server has enough RAM for all workers plus overhead"
+      ],
+      "contextual_support": "Running multiple worker processes allows you to take advantage of multiple CPU cores and handle more concurrent requests. Each worker is a separate process with its own memory. If your code loads a 1 GB machine learning model, 4 workers will consume 4 GB total. A single process listens on the port and distributes requests to workers. For containers like Kubernetes, you typically run a single Uvicorn process per container instead of using workers.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Handle previous steps before starting the application.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Identify what steps need to run before application starts (e.g., database migrations)",
+        "Ensure previous steps run only once, not by multiple processes",
+        "Use a single process to perform previous steps",
+        "Configure your deployment system to run previous steps before starting workers",
+        "Consider using Init Containers in Kubernetes or bash scripts for orchestration"
+      ],
+      "contextual_support": "In many cases you want to perform steps before starting your application, like database migrations. These should run only once, not by every worker process, to avoid duplication and conflicts. You need a single process for previous steps even if you later start multiple worker processes. Depending on your setup, you might not need any previous steps at all.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Monitor and optimize resource utilization.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Monitor CPU and RAM usage on your servers",
+        "Target resource utilization between 50-90%",
+        "Adjust number of servers based on resource consumption",
+        "Use tools like htop for basic monitoring or distributed monitoring systems",
+        "Scale up if consistently hitting 100% resources, scale down if using too little"
+      ],
+      "contextual_support": "Your servers are resources you're consuming and likely paying for. You want to use as much as possible without crashing. Using too little wastes money and energy. Using 100% can cause crashes when processes need more memory or CPU. CPU usage varies over time but memory (RAM) stays more stable. You should measure actual usage and adjust your deployment to target efficient resource utilization.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Understanding these deployment concepts gives you the intuition necessary to make decisions when configuring and tweaking your deployments. You now know about Security-HTTPS, Running on startup, Restarts, Replication, Memory management, and Previous steps before starting. Having HTTPS is critical in most cases, and most of the effort is about understanding these concepts and how they work.",
+      "next_action": "In the next sections, you'll see more concrete examples of possible deployment strategies. Check the chapters on FastAPI in Containers - Docker to learn about building images, using containers, and handling deployment with Docker and Kubernetes."
+    }
+  ]
+}

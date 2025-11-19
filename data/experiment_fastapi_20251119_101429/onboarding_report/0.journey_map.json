@@ -1,0 +1,196 @@
+{
+  "project_name": "FastAPI",
+  "core_use": "Building production-ready REST APIs with automatic interactive documentation, type safety, and high performance for real-world applications that serve users reliably at scale",
+  "personas": [
+    "Backend Developer transitioning from Flask/Django",
+    "Full-Stack Developer building APIs for frontend applications",
+    "Data Scientist/ML Engineer exposing models as APIs",
+    "DevOps Engineer deploying Python web services",
+    "API Developer seeking performance and modern Python practices"
+  ],
+  "key_actions": [
+    {
+      "id": "evaluate",
+      "name": "Evaluate FastAPI",
+      "target_docs": [
+        "docs/en/docs/index.md",
+        "docs/en/docs/features.md",
+        "README.md",
+        "docs/en/docs/benchmarks.md",
+        "docs/en/docs/alternatives.md"
+      ],
+      "goal": "Understand if FastAPI is the right framework for your project by seeing its key features, performance characteristics, and how it compares to alternatives"
+    },
+    {
+      "id": "environment_setup",
+      "name": "Environment Setup",
+      "target_docs": [
+        "docs/en/docs/virtual-environments.md",
+        "docs/en/docs/tutorial/index.md",
+        "docs/en/docs/python-types.md"
+      ],
+      "goal": "Set up a proper Python development environment with virtual environments and understand Python type hints that FastAPI relies on"
+    },
+    {
+      "id": "first_success",
+      "name": "First Success - Hello World API",
+      "target_docs": [
+        "docs/en/docs/tutorial/first-steps.md",
+        "docs/en/docs/index.md",
+        "docs/en/docs/fastapi-cli.md"
+      ],
+      "goal": "Create and run your first FastAPI application, see automatic interactive documentation, and experience the development workflow"
+    },
+    {
+      "id": "learn_core_concepts",
+      "name": "Learn Core API Concepts",
+      "target_docs": [
+        "docs/en/docs/tutorial/path-params.md",
+        "docs/en/docs/tutorial/query-params.md",
+        "docs/en/docs/tutorial/body.md",
+        "docs/en/docs/tutorial/response-model.md",
+        "docs/en/docs/tutorial/handling-errors.md",
+        "docs/en/docs/async.md"
+      ],
+      "goal": "Master fundamental API building blocks: path parameters, query parameters, request bodies, response models, error handling, and async patterns"
+    },
+    {
+      "id": "data_validation",
+      "name": "Data Validation & Models",
+      "target_docs": [
+        "docs/en/docs/tutorial/body-nested-models.md",
+        "docs/en/docs/tutorial/body-fields.md",
+        "docs/en/docs/tutorial/query-params-str-validations.md",
+        "docs/en/docs/tutorial/path-params-numeric-validations.md",
+        "docs/en/docs/tutorial/extra-data-types.md",
+        "docs/en/docs/tutorial/schema-extra-example.md"
+      ],
+      "goal": "Implement robust data validation with Pydantic models, nested structures, and built-in validators to ensure data quality"
+    },
+    {
+      "id": "dependency_injection",
+      "name": "Dependency Injection System",
+      "target_docs": [
+        "docs/en/docs/tutorial/dependencies/index.md",
+        "docs/en/docs/tutorial/dependencies/classes-as-dependencies.md",
+        "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+        "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md"
+      ],
+      "goal": "Use FastAPI's dependency injection system for code reuse, database connections, authentication, and resource management"
+    },
+    {
+      "id": "security_auth",
+      "name": "Security & Authentication",
+      "target_docs": [
+        "docs/en/docs/tutorial/security/index.md",
+        "docs/en/docs/tutorial/security/first-steps.md",
+        "docs/en/docs/tutorial/security/get-current-user.md",
+        "docs/en/docs/tutorial/security/oauth2-jwt.md",
+        "docs/en/docs/tutorial/cors.md"
+      ],
+      "goal": "Implement authentication and authorization using OAuth2, JWT tokens, and handle CORS for secure production APIs"
+    },
+    {
+      "id": "database_integration",
+      "name": "Database Integration",
+      "target_docs": [
+        "docs/en/docs/tutorial/sql-databases.md",
+        "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md"
+      ],
+      "goal": "Connect to SQL databases using SQLModel/SQLAlchemy, manage database sessions, and implement CRUD operations"
+    },
+    {
+      "id": "application_structure",
+      "name": "Application Structure & Organization",
+      "target_docs": [
+        "docs/en/docs/tutorial/bigger-applications.md",
+        "docs/en/docs/advanced/sub-applications.md",
+        "docs/en/docs/environment-variables.md",
+        "docs/en/docs/advanced/settings.md"
+      ],
+      "goal": "Organize larger applications with multiple files, routers, configuration management, and environment variables"
+    },
+    {
+      "id": "testing",
+      "name": "Testing Your API",
+      "target_docs": [
+        "docs/en/docs/tutorial/testing.md",
+        "docs/en/docs/advanced/async-tests.md",
+        "docs/en/docs/advanced/testing-dependencies.md",
+        "docs/en/docs/how-to/testing-database.md"
+      ],
+      "goal": "Write comprehensive tests using TestClient, mock dependencies, and test database interactions"
+    },
+    {
+      "id": "advanced_features",
+      "name": "Advanced Features",
+      "target_docs": [
+        "docs/en/docs/tutorial/background-tasks.md",
+        "docs/en/docs/tutorial/middleware.md",
+        "docs/en/docs/advanced/websockets.md",
+        "docs/en/docs/advanced/events.md",
+        "docs/en/docs/tutorial/static-files.md",
+        "docs/en/docs/advanced/templates.md"
+      ],
+      "goal": "Leverage advanced capabilities like background tasks, middleware, WebSockets, startup/shutdown events, and template rendering"
+    },
+    {
+      "id": "deployment_preparation",
+      "name": "Deployment Preparation",
+      "target_docs": [
+        "docs/en/docs/deployment/index.md",
+        "docs/en/docs/deployment/concepts.md",
+        "docs/en/docs/deployment/versions.md",
+        "docs/en/docs/deployment/https.md",
+        "docs/en/docs/deployment/server-workers.md"
+      ],
+      "goal": "Understand deployment concepts, HTTPS, server workers, versioning, and production readiness requirements"
+    },
+    {
+      "id": "deploy_production",
+      "name": "Deploy to Production",
+      "target_docs": [
+        "docs/en/docs/deployment/fastapicloud.md",
+        "docs/en/docs/deployment/docker.md",
+        "docs/en/docs/deployment/manually.md",
+        "docs/en/docs/deployment/cloud.md"
+      ],
+      "goal": "Deploy your FastAPI application to production using FastAPI Cloud, Docker, cloud providers, or manual server setup"
+    },
+    {
+      "id": "customize_docs",
+      "name": "Customize API Documentation",
+      "target_docs": [
+        "docs/en/docs/tutorial/metadata.md",
+        "docs/en/docs/tutorial/path-operation-configuration.md",
+        "docs/en/docs/how-to/extending-openapi.md",
+        "docs/en/docs/how-to/configure-swagger-ui.md",
+        "docs/en/docs/how-to/custom-docs-ui-assets.md"
+      ],
+      "goal": "Customize OpenAPI documentation, add metadata, configure Swagger UI, and extend documentation for your API consumers"
+    },
+    {
+      "id": "optimize_performance",
+      "name": "Performance Optimization",
+      "target_docs": [
+        "docs/en/docs/async.md",
+        "docs/en/docs/benchmarks.md",
+        "docs/en/docs/advanced/custom-response.md",
+        "docs/en/docs/deployment/server-workers.md"
+      ],
+      "goal": "Optimize API performance through async patterns, custom response classes, and proper server configuration"
+    },
+    {
+      "id": "production_patterns",
+      "name": "Production Best Practices",
+      "target_docs": [
+        "docs/en/docs/advanced/advanced-dependencies.md",
+        "docs/en/docs/advanced/security/oauth2-scopes.md",
+        "docs/en/docs/advanced/behind-a-proxy.md",
+        "docs/en/docs/tutorial/encoder.md",
+        "docs/en/docs/tutorial/body-updates.md"
+      ],
+      "goal": "Implement production-ready patterns including advanced security, proxy handling, data serialization, and partial updates"
+    }
+  ]
+}

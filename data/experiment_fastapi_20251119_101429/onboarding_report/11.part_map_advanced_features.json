@@ -1,0 +1,210 @@
+{
+  "action_id": "advanced_features",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Background tasks enable operations to run after returning a response, useful for operations like sending email notifications or processing data that clients don't need to wait for. This is a key optimization for improving response times while maintaining functionality.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement background tasks by importing BackgroundTasks, creating a task function, and adding it to the background tasks object in your path operation function.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Import BackgroundTasks from fastapi",
+        "Define a parameter with type BackgroundTasks in your path operation function",
+        "Create a standard function (async def or def) to be run as the background task",
+        "Use .add_task() method to pass the task function and its arguments"
+      ],
+      "contextual_support": "FastAPI automatically creates the BackgroundTasks object and passes it as a parameter. Background tasks work with dependency injection at multiple levels and are merged together to run after the response is sent.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Background tasks are now configured to run after responses are sent. For heavy background computation across multiple processes or servers, consider using tools like Celery with RabbitMQ or Redis.",
+      "next_action": "Explore middleware to intercept and process requests and responses"
+    },
+    {
+      "type": "prompt",
+      "content": "Middleware functions work with every request before it's processed by path operations and with every response before returning it. This enables cross-cutting concerns like logging, timing, custom headers, and request/response transformation.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create middleware using the @app.middleware('http') decorator, implementing logic that runs before and after request processing.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Use @app.middleware('http') decorator on a function",
+        "Define function to receive request and call_next parameters",
+        "Add code to run before the request (e.g., start timing)",
+        "Call await call_next(request) to pass request to path operation",
+        "Add code to run after the response (e.g., add custom headers)",
+        "Return the modified response"
+      ],
+      "contextual_support": "Middleware execution follows a stack pattern: last added is outermost. On request path, outermost runs first. On response path, it runs last. This ensures predictable and controllable execution order. Dependencies with yield run exit code after middleware, and background tasks run after all middleware.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Middleware is now processing all requests and responses. Custom headers like X-Process-Time can track performance, and you can implement authentication, CORS, or other cross-cutting concerns.",
+      "next_action": "Learn about WebSockets for real-time bidirectional communication"
+    },
+    {
+      "type": "prompt",
+      "content": "WebSockets enable real-time bidirectional communication between client and server, maintaining persistent connections. This is ideal for chat applications, live updates, real-time dashboards, and collaborative features.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up WebSocket endpoints by installing the websockets library, creating WebSocket routes, and implementing message handling with await patterns.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Create and activate a virtual environment",
+        "Run pip install websockets",
+        "Import WebSocket from fastapi",
+        "Create a WebSocket route with @app.websocket decorator",
+        "Use await websocket.accept() to establish connection",
+        "Use await websocket.receive_text() to receive messages",
+        "Use await websocket.send_text() to send messages",
+        "Handle WebSocketDisconnect exceptions for disconnections"
+      ],
+      "contextual_support": "WebSocket endpoints support FastAPI's dependency injection with Depends, Security, Cookie, Header, Path, and Query. For WebSocket errors, use WebSocketException instead of HTTPException. WebSocket connections can receive and send binary, text, and JSON data.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "WebSocket connections are now functional. You can test by running fastapi dev main.py and opening http://127.0.0.1:8000. For production use with multiple connections and robust state management, consider using encode/broadcaster with Redis or PostgreSQL support.",
+      "next_action": "Configure lifespan events for startup and shutdown logic"
+    },
+    {
+      "type": "prompt",
+      "content": "Lifespan events execute logic once before the application starts receiving requests and once after it finishes handling requests. This is essential for setting up shared resources like database connection pools, loading machine learning models, and cleaning up resources on shutdown.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement lifespan management using an async context manager with @asynccontextmanager decorator and the lifespan parameter of the FastAPI app.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Import asynccontextmanager from contextlib",
+        "Create an async function with @asynccontextmanager decorator",
+        "Add startup logic before the yield statement",
+        "Add yield statement to separate startup from shutdown",
+        "Add shutdown logic after the yield statement",
+        "Pass the lifespan function to FastAPI app's lifespan parameter"
+      ],
+      "contextual_support": "The code before yield executes before the application starts taking requests (startup). The code after yield executes after the application finishes handling requests (shutdown). This is preferred over deprecated startup and shutdown event handlers, which cannot be used together with the lifespan parameter.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Lifespan events are now configured to manage application startup and shutdown. Resources are loaded once at startup and cleaned up properly at shutdown, improving efficiency and resource management. Note that lifespan events only execute for the main application, not for sub-applications.",
+      "next_action": "Set up static file serving for assets like images, CSS, and JavaScript"
+    },
+    {
+      "type": "prompt",
+      "content": "Static files like images, CSS, JavaScript, and other assets can be served automatically from a directory using StaticFiles. This provides a complete independent application mounted at a specific path.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure static file serving by importing StaticFiles and mounting it to a specific path in your FastAPI application.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Import StaticFiles from fastapi.staticfiles",
+        "Use app.mount() to mount a StaticFiles instance",
+        "Specify the URL sub-path (e.g., '/static')",
+        "Specify the directory containing static files (e.g., directory='static')",
+        "Provide a name for internal FastAPI use (e.g., name='static')"
+      ],
+      "contextual_support": "Mounting means adding a complete independent application at a specific path that handles all sub-paths. This is different from using APIRouter - a mounted application is completely independent. The OpenAPI and docs from your main application won't include anything from the mounted application. The first parameter is the URL sub-path, directory parameter is the filesystem directory name, and name parameter is used internally by FastAPI.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Static file serving is now configured. Files in your static directory are automatically served at the specified URL path. You can adjust all parameters to match your application's specific needs and directory structure.",
+      "next_action": "Implement template rendering with Jinja2 for dynamic HTML responses"
+    },
+    {
+      "type": "prompt",
+      "content": "Template engines like Jinja2 enable dynamic HTML generation by combining templates with data. FastAPI provides utilities to configure Jinja2 easily, allowing you to render HTML responses with dynamic content.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up Jinja2 templates by installing dependencies, creating a templates object, and implementing template rendering in path operations.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Create and activate a virtual environment",
+        "Run pip install jinja2",
+        "Import Jinja2Templates from fastapi.templating",
+        "Create a templates object with Jinja2Templates(directory='templates')",
+        "Declare a Request parameter in your path operation",
+        "Create HTML template files in the templates directory",
+        "Use templates.TemplateResponse() to render and return templates",
+        "Pass template name, request object, and context dictionary to TemplateResponse"
+      ],
+      "contextual_support": "The templates object can be reused across multiple path operations. The context dictionary contains key-value pairs used inside Jinja2 templates. Templates can use url_for() to generate URLs for path operations and static files. Declaring response_class=HTMLResponse helps the docs UI understand the response type.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Template rendering is now functional. You can create dynamic HTML pages with Jinja2, use url_for() for generating links to path operations and static files, and combine templates with StaticFiles for complete web applications. The same starlette.templating functionality is available through FastAPI for convenience.",
+      "next_action": "You have now mastered advanced FastAPI features including background tasks, middleware, WebSockets, lifespan events, static files, and template rendering"
+    }
+  ]
+}

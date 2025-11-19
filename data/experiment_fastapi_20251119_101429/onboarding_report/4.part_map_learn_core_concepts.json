@@ -1,0 +1,210 @@
+{
+  "action_id": "learn_core_concepts",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Learn how to use path parameters with automatic type conversion and validation. You can declare path parameters using Python format string syntax, and FastAPI will automatically convert types, validate data, and generate documentation. This gives you editor support, data parsing, validation, and automatic API documentation.",
+      "guidance_pattern": "Defaults - FastAPI automatically provides parsing, validation, and documentation without explicit configuration",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Declare path parameters in your route using curly braces syntax and add type annotations to function parameters.",
+      "guidance_pattern": "Inline Cues - Code examples show the exact syntax with highlighting",
+      "subtasks": [
+        "Create a basic path parameter: @app.get('/items/{item_id}')",
+        "Add type annotations to enable automatic conversion: item_id: int",
+        "Test with valid input (integer) to see conversion in action",
+        "Test with invalid input (string) to see validation error messages",
+        "Use Enum classes for predefined path parameter values",
+        "Handle path parameters containing paths using :path convertor"
+      ],
+      "contextual_support": "Examples show both basic string parameters and typed parameters with int. Error messages are shown inline to demonstrate validation. The documentation explains that order matters when defining path operations - fixed paths like /users/me should come before parameterized paths like /users/{user_id} to avoid conflicts.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "With FastAPI, by using short, intuitive and standard Python type declarations, you get: Editor support (error checks, autocompletion), Data parsing, Data validation, API annotation and automatic documentation. You only have to declare them once. That's probably the main visible advantage of FastAPI compared to alternative frameworks.",
+      "next_action": "Learn query parameters to handle optional and required URL parameters"
+    },
+    {
+      "type": "prompt",
+      "content": "Learn how query parameters work differently from path parameters. Query parameters are automatically interpreted from function parameters that are not part of the path. They can have default values, be optional, and support type conversion just like path parameters.",
+      "guidance_pattern": "Defaults - Query parameters with default values are automatically optional",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Add query parameters to your path operations by declaring function parameters that aren't in the path.",
+      "guidance_pattern": "Inline Cues - URL examples show the ?key=value syntax clearly",
+      "subtasks": [
+        "Add query parameters with default values: def read_items(skip: int = 0, limit: int = 10)",
+        "Create optional query parameters by setting default to None",
+        "Test boolean query parameters with various inputs (1, True, true, on, yes)",
+        "Combine multiple path and query parameters in the same function",
+        "Make query parameters required by not providing a default value",
+        "Test the generated automatic documentation at /docs"
+      ],
+      "contextual_support": "The documentation explains the difference between path and query parameters clearly: 'FastAPI is smart enough to notice that the path parameter item_id is a path parameter and q is not, so it's a query parameter.' Examples show URLs with concrete values to illustrate how query strings work. The difference between required and optional parameters is explained through the presence or absence of default values.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand how to use query parameters for optional and required data. Query parameters provide flexibility for filtering, pagination, and optional configurations in your API. All the same benefits apply: editor support, data parsing, validation, and automatic documentation.",
+      "next_action": "Learn request bodies to handle complex data structures sent by clients"
+    },
+    {
+      "type": "prompt",
+      "content": "Learn how to declare request bodies using Pydantic models. When clients need to send data to your API, they send it as a request body. Using Pydantic's BaseModel, you get powerful validation, type conversion, editor support, and automatic documentation for complex data structures.",
+      "guidance_pattern": "Defaults - Pydantic model attributes with default values are automatically optional",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create Pydantic models to define the structure of request bodies.",
+      "guidance_pattern": "Hints - Info blocks explain when to use POST/PUT/DELETE vs GET, and warn about sending bodies with GET requests",
+      "subtasks": [
+        "Import BaseModel from pydantic",
+        "Create a data model class that inherits from BaseModel with typed attributes",
+        "Add the model as a parameter to your path operation function",
+        "Test in the interactive docs to see the JSON schema and validation",
+        "Combine request body with path parameters",
+        "Combine request body with path and query parameters in the same function"
+      ],
+      "contextual_support": "The documentation explains that FastAPI will: 1) Read the body as JSON, 2) Convert types if needed, 3) Validate the data with clear error messages, 4) Give you the received data with full editor support, 5) Generate JSON Schema for your model, 6) Display schemas in automatic documentation. Images show how the models appear in the interactive docs. The distinction between request and response bodies is explained upfront to clarify the concept.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now know how to use Pydantic models for request bodies. FastAPI automatically recognizes function parameters: path parameters from the URL path, singular types (int, str, bool) as query parameters, and Pydantic models as request bodies. This provides type safety, validation, and great editor support throughout your application.",
+      "next_action": "Learn response models to control and validate what your API returns"
+    },
+    {
+      "type": "prompt",
+      "content": "Learn how to use response models to validate, filter, and document the data your API returns. Response type annotations ensure your API returns the correct data structure, filters sensitive information, and generates accurate documentation. This is particularly important for security - you can exclude sensitive fields like passwords from responses.",
+      "guidance_pattern": "Defaults - FastAPI uses return type annotations to automatically validate and filter response data",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Declare response models using return type annotations or the response_model parameter.",
+      "guidance_pattern": "Hints - Danger blocks warn about security issues like returning plaintext passwords. Tip blocks suggest best practices.",
+      "subtasks": [
+        "Annotate function return types with Pydantic models",
+        "Use response_model parameter when returning different types (dict, database objects)",
+        "Create separate input and output models to filter sensitive data",
+        "Use class inheritance for response filtering (BaseUser -> UserIn with password)",
+        "Use response_model_exclude_unset to omit default values from responses",
+        "Use response_model_include and response_model_exclude for quick filtering"
+      ],
+      "contextual_support": "The documentation explains three key benefits of response models: 1) Validate returned data to catch bugs, 2) Add JSON Schema to OpenAPI documentation, 3) Limit and filter output data for security. A practical example shows the security risk of returning user passwords and how to use separate models (UserIn vs UserOut) to prevent this. The inheritance pattern is explained to get both tooling support and data filtering. The relationship between response_model parameter and return type annotations is clarified with priority rules.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand how to use response models to ensure private data is filtered out and responses are properly validated. Using response_model or return type annotations, FastAPI helps you build secure APIs that return exactly the data you intend, with automatic documentation that accurately reflects your API's behavior.",
+      "next_action": "Learn error handling to properly notify clients about problems"
+    },
+    {
+      "type": "prompt",
+      "content": "Learn how to handle errors and return appropriate HTTP status codes to clients. When clients don't have permissions, resources don't exist, or validation fails, you need to return HTTP error responses. FastAPI provides HTTPException for returning HTTP errors with status codes in the 400 range (client errors) or 500 range (server errors).",
+      "guidance_pattern": "Inline Cues - Examples show exact HTTP status codes and JSON error responses",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Use HTTPException to return HTTP errors to clients.",
+      "guidance_pattern": "Hints - Technical details explain when to skip certain information. Warning blocks highlight technical nuances.",
+      "subtasks": [
+        "Import HTTPException from fastapi",
+        "Raise HTTPException with status_code and detail message when errors occur",
+        "Test error responses in the browser or API client",
+        "Add custom headers to HTTP errors for advanced scenarios",
+        "Create custom exception handlers with @app.exception_handler()",
+        "Override default exception handlers for RequestValidationError",
+        "Reuse FastAPI's default exception handlers alongside custom handling"
+      ],
+      "contextual_support": "The documentation explains that HTTPException is a Python exception with API-relevant data - you raise it rather than return it. When raised, it terminates the request immediately and sends the error to the client. The benefit over returning values is emphasized for dependencies and security. Examples show both the request that triggers an error and the resulting error response. The distinction between FastAPI's and Starlette's HTTPException is explained for advanced use cases. The RequestValidationError body access is shown for debugging purposes.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now know how to properly handle errors in your API. Using HTTPException, you can return appropriate status codes and messages to clients, customize error responses, and even create custom exception handlers for specific scenarios. This ensures your API communicates problems clearly and helps clients handle errors appropriately.",
+      "next_action": "Learn async/await patterns to optimize performance for I/O-bound operations"
+    },
+    {
+      "type": "prompt",
+      "content": "Learn when and how to use async/await syntax in FastAPI. Modern Python supports asynchronous code using async def and await, which is particularly important for web APIs that spend time waiting for I/O operations (databases, external APIs, file system). FastAPI can handle both async def and regular def functions, automatically optimizing performance based on your choice.",
+      "guidance_pattern": "Defaults - FastAPI automatically handles both async and sync functions optimally without configuration",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Decide whether to use async def or def for your path operation functions based on your use case.",
+      "guidance_pattern": "Hints - TL;DR section provides quick decision rules. Burger analogies explain concurrency vs parallelism concepts.",
+      "subtasks": [
+        "Use async def if your library supports await (e.g., await some_library())",
+        "Use regular def if your library doesn't support await (most database libraries)",
+        "Use async def if your application doesn't communicate with external services",
+        "Use regular def if you're unsure",
+        "Test mixing async def and def in different path operations",
+        "Understand the difference between I/O-bound (web APIs) and CPU-bound (ML) operations"
+      ],
+      "contextual_support": "The documentation provides a comprehensive 'In a hurry?' section with clear decision rules for beginners. The burger restaurant analogy explains concurrency (concurrent burgers) vs parallelism (parallel burgers) in an accessible way, showing why asynchronous code is beneficial for web applications. Technical details explain how FastAPI handles async def vs def under the hood - regular def functions run in an external threadpool. The relationship between async/await syntax and coroutines is explained. Examples show the correct syntax for using await only inside async def functions.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand when to use async def vs regular def in FastAPI. For most web APIs that wait for I/O operations (databases, external APIs), asynchronous code provides significant performance benefits. FastAPI handles the complexity for you and works extremely fast in both cases. You can mix async def and def functions as needed - FastAPI will do the right thing with each.",
+      "next_action": "You have completed learning the core API concepts. You're now ready to build more complex APIs with dependencies, security, and advanced features."
+    }
+  ]
+}

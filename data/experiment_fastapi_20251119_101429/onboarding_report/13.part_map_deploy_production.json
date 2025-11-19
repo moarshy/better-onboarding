@@ -1,0 +1,131 @@
+{
+  "action_id": "deploy_production",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "FastAPI provides multiple deployment options. FastAPI Cloud offers one-command deployment with minimal effort. Docker containers provide security, replicability, and simplicity. Manual server setup gives you full control. Each approach handles essential deployment concepts: HTTPS, running on startup, restarts, replication, memory management, and pre-startup steps.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "FastAPI Cloud is built by the same team behind FastAPI and streamlines building, deploying, and accessing APIs. It automatically handles HTTPS, replication with autoscaling, and other deployment needs. For other cloud providers or custom servers, you'll need to manage these aspects yourself.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "Docker containers are a common approach for deploying FastAPI. They package your application with all dependencies in an isolated, lightweight environment. Containers run using the host's Linux kernel, consuming minimal resources while providing isolation and security.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Deploy using FastAPI Cloud with one command after logging in.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Ensure you have a FastAPI Cloud account (invited from waiting list)",
+        "Run 'fastapi login' to authenticate",
+        "Run 'fastapi deploy' to deploy your application"
+      ],
+      "contextual_support": "The login command authenticates you with FastAPI Cloud. The deploy command handles all deployment complexity automatically, including building, deploying, and setting up the infrastructure. You'll receive a URL where your app is accessible.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Build and deploy using Docker containers.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Create requirements.txt with package dependencies (e.g., fastapi[standard]>=0.113.0,<0.114.0)",
+        "Create your FastAPI application code in app/main.py",
+        "Create Dockerfile starting from python:3.9 base image",
+        "Set WORKDIR to /code in Dockerfile",
+        "Copy requirements.txt first (for Docker cache optimization)",
+        "Run 'pip install --no-cache-dir --upgrade -r /code/requirements.txt'",
+        "Copy application code to container",
+        "Set CMD to use exec form: ['fastapi', 'run', 'app/main.py', '--port', '80']",
+        "Build the image with 'docker build -t myimage .'",
+        "Run the container with 'docker run -d --name mycontainer -p 80:80 myimage'"
+      ],
+      "contextual_support": "The Dockerfile order matters for caching: copy requirements first since they change less frequently than code. This saves time rebuilding. Use --no-cache-dir to avoid storing downloaded packages. Always use exec form for CMD (list syntax) to ensure graceful shutdown and lifespan events. If behind a proxy like Nginx or Traefik, add --proxy-headers flag. The -d flag runs container in background, -p maps ports.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "For single-file FastAPI applications, adjust the Docker configuration.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Place main.py at project root instead of app directory",
+        "Update Dockerfile to 'COPY ./main.py /code/'",
+        "Update CMD to ['fastapi', 'run', 'main.py', '--port', '80']"
+      ],
+      "contextual_support": "FastAPI CLI automatically detects single-file applications and handles imports correctly without needing a package structure.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure Docker for cluster environments like Kubernetes.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Build Docker image with single Uvicorn process per container",
+        "Set up cluster-level replication instead of using --workers",
+        "Configure load balancer at cluster level",
+        "Set up TLS termination proxy (e.g., Traefik) for HTTPS",
+        "Configure container restart policies",
+        "Set memory limits in cluster configuration"
+      ],
+      "contextual_support": "In cluster environments, handle replication at the cluster level rather than using multiple workers per container. The cluster's load balancer distributes requests across container replicas. Each container should run one process for clearer resource management and scaling. The cluster system handles startup, restarts, and networking automatically.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "For manual server deployment, use the fastapi run command or install ASGI server.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Create and activate a virtual environment",
+        "Install FastAPI with 'pip install fastapi[standard]' (includes Uvicorn)",
+        "Run 'fastapi run main.py' to start production server",
+        "Alternatively, install specific ASGI server: 'pip install uvicorn[standard]'",
+        "Run server with 'uvicorn main:app --host 0.0.0.0 --port 80'"
+      ],
+      "contextual_support": "The fastapi run command uses Uvicorn underneath and automatically detects your app. The [standard] extra includes uvloop for high-performance async operations. The --host 0.0.0.0 makes the server accessible externally. Never use --reload in production as it's resource-intensive and unstable.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Deploy to other cloud providers following their specific guides.",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Choose a cloud provider (Render, Railway, AWS, GCP, Azure, etc.)",
+        "Follow the provider's FastAPI deployment guide",
+        "Configure provider-specific settings for HTTPS, scaling, and monitoring"
+      ],
+      "contextual_support": "FastAPI is based on open standards and can deploy to any cloud provider. Most major providers have specific guides for FastAPI deployment. Check their documentation for best practices and configuration.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Your FastAPI application is now deployed and accessible. With FastAPI Cloud: your app is ready at the provided URL (e.g., https://myapp.fastapicloud.dev). With Docker: check your container at http://127.0.0.1/items/5?q=somequery and access interactive API docs at http://127.0.0.1/docs (Swagger UI) or http://127.0.0.1/redoc (ReDoc). With manual deployment: your server is running and accessible at the configured host and port.",
+      "next_action": "Verify your deployment by testing the API endpoints. Access the interactive documentation to explore your API. Consider setting up monitoring and logging. Review deployment concepts like HTTPS configuration, restart policies, replication strategy, memory limits, and database migrations if applicable. For production systems, implement proper security measures and backup strategies."
+    }
+  ]
+}

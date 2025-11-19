@@ -1,0 +1,70 @@
+{
+  "action_id": "evaluate",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints. The key features are: Fast (on par with NodeJS and Go), Fast to code (200-300% speed increase), Fewer bugs (40% reduction), Intuitive (great editor support), Easy (less time reading docs), Short (minimize code duplication), Robust (production-ready code), Standards-based (OpenAPI and JSON Schema). Includes testimonials from Microsoft, Uber, Netflix, Cisco showing production usage at scale.",
+      "guidance_pattern": "Defaults + Social Proof",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Review the key features in detail to understand what FastAPI offers.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Read about automatic API documentation (Swagger UI and ReDoc)",
+        "Understand Python type hints usage (no new syntax to learn)",
+        "Review editor support and autocompletion capabilities",
+        "Examine validation capabilities for Python data types",
+        "Learn about security and authentication features (OAuth2, JWT, API keys)",
+        "Explore the dependency injection system",
+        "Review integration capabilities with Starlette and Pydantic"
+      ],
+      "contextual_support": "Features are organized into three sections: FastAPI-specific features, inherited Starlette features (WebSocket, CORS, background tasks), and inherited Pydantic features (validation, complex structures). Each feature includes explanations of why it matters (e.g., 'autocompletion works everywhere' means 'you will rarely need to come back to the docs').",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Examine performance benchmarks to understand FastAPI's speed characteristics.",
+      "guidance_pattern": "Contextual Support + Hints",
+      "subtasks": [
+        "Review TechEmpower benchmarks showing FastAPI as one of the fastest Python frameworks",
+        "Understand the performance hierarchy: Uvicorn (ASGI server) > Starlette (web microframework) > FastAPI (API microframework)",
+        "Learn why FastAPI can't be faster than Starlette but provides more features",
+        "Recognize that performance overhead is minimal because validation/serialization code would need to be written anyway"
+      ],
+      "contextual_support": "The benchmarks section explains the hierarchy and sets proper expectations: 'The simpler the problem solved by the tool, the better performance it will get.' It clarifies that comparing tools of different types (server vs framework vs API framework) isn't apples-to-apples. The documentation explains that using FastAPI saves development time without sacrificing performance.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Compare FastAPI with alternative frameworks to see how it fits your needs.",
+      "guidance_pattern": "Contextual Support + Progressive Disclosure",
+      "subtasks": [
+        "Review comparisons with Django/Django REST Framework (database coupling, API-first design)",
+        "Compare with Flask (microframework simplicity, routing)",
+        "Examine differences from other Python API frameworks (Hug, APIStar, Molten, Sanic, Falcon)",
+        "Understand inspiration from Requests (simple, intuitive API design)",
+        "Learn about OpenAPI/Swagger standard adoption",
+        "See how FastAPI builds on Starlette and Pydantic"
+      ],
+      "contextual_support": "The alternatives section provides comprehensive context about what inspired FastAPI and how it improves on previous solutions. Each comparison includes 'Inspired FastAPI to' sections explaining what was learned. The documentation acknowledges that 'FastAPI wouldn't exist if not for the previous work of others' and positions FastAPI as a 'spiritual successor' to APIStar, showing transparency about its evolution.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": "Acknowledgement + Forward Linking",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand FastAPI's key features (high performance, automatic documentation, type safety, production-ready), its performance characteristics (among the fastest Python frameworks), and how it compares to alternatives (combining the best ideas from Django REST Framework, Flask, Starlette, and Pydantic).",
+      "next_action": "If FastAPI seems like a good fit, proceed to install it and try the Hello World tutorial to see it in action. Check the Tutorial - User Guide for comprehensive coverage of all features including security, validation, dependency injection, and more."
+    }
+  ]
+}

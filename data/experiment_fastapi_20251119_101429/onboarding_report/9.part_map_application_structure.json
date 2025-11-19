@@ -1,0 +1,117 @@
+{
+  "action_id": "application_structure",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "If you are building an application or a web API, it's rarely the case that you can put everything in a single file. FastAPI provides a convenience tool to structure your application while keeping all the flexibility. For larger applications, you'll need to organize code with multiple files, routers, and proper configuration management including environment variables for settings like secret keys, database credentials, and email service credentials.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create a structured application with APIRouter for organizing path operations across multiple files.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create the directory structure with __init__.py files in each directory to make them Python packages",
+        "Create app/dependencies.py for shared dependencies",
+        "Create app/routers/ subdirectory with __init__.py",
+        "Create router modules (e.g., app/routers/users.py, app/routers/items.py) using APIRouter",
+        "Import APIRouter and create an instance in each router module",
+        "Define path operations using the router instance with decorators like @router.get()",
+        "Configure APIRouter with prefix, tags, responses, and dependencies parameters",
+        "Import routers in app/main.py using relative imports (from .routers import items, users)",
+        "Include routers in main FastAPI app using app.include_router()"
+      ],
+      "contextual_support": "The documentation explains that APIRouter is like a 'mini FastAPI' class with the same options. It provides detailed explanations of relative imports (single dot for same package, double dots for parent package) with visual diagrams. It shows how to avoid name collisions by importing submodules directly rather than variables. The prefix parameter must not include a final slash. Dependencies in APIRouter are executed first, then decorator dependencies, then normal parameter dependencies.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up sub-applications using mount for completely independent FastAPI applications with their own OpenAPI docs.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create the main top-level FastAPI application with its path operations",
+        "Create a sub-application as another standard FastAPI application",
+        "Mount the sub-application using app.mount('/subapi', subapi)",
+        "Run the application with fastapi dev command",
+        "Verify main app docs at http://127.0.0.1:8000/docs",
+        "Verify sub-app docs at http://127.0.0.1:8000/subapi/docs"
+      ],
+      "contextual_support": "Mounting means adding a completely independent application in a specific path that handles everything under that path. FastAPI automatically handles the root_path mechanism from ASGI specification to communicate the mount path. Each application has its own independent OpenAPI schema and docs UI. Sub-applications can have their own mounted sub-applications.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement environment variables for application configuration.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create environment variables in the shell using export (Linux/macOS) or $Env: (PowerShell)",
+        "Read environment variables in Python using os.getenv() with optional default values",
+        "Understand that environment variables are always text strings",
+        "Use environment variables for configurations that shouldn't be committed to git"
+      ],
+      "contextual_support": "Environment variables live outside Python code in the operating system. They can be created in the terminal and read by Python programs. The second argument to os.getenv() provides a default value (defaults to None if not provided). Environment variables can be set for a specific program invocation only by placing them before the command on the same line. They are useful for handling application settings without storing sensitive data in code.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure application settings using Pydantic Settings with type validation.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Install pydantic-settings package using pip install pydantic-settings",
+        "Create a Settings class by importing BaseSettings from pydantic_settings",
+        "Declare class attributes with type annotations and optional default values",
+        "Create an instance of Settings class to automatically read environment variables",
+        "Use the settings object in path operations",
+        "Run the server with environment variables: ADMIN_EMAIL='email@example.com' APP_NAME='AppName' fastapi run main.py"
+      ],
+      "contextual_support": "Pydantic Settings reads environment variables case-insensitively (APP_NAME matches app_name attribute). It automatically converts and validates data to declared types. You can use all Pydantic validation features including different data types and Field() validations. Settings can be placed in a separate config.py module for better organization.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement settings as a dependency for easier testing and flexibility.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a config.py file with Settings class without creating a default instance",
+        "Import functools.lru_cache in main.py",
+        "Create a get_settings() function that returns Settings() and decorate it with @lru_cache",
+        "Use get_settings as a dependency in path operation functions",
+        "Override the dependency in tests to provide custom settings"
+      ],
+      "contextual_support": "Using settings as a dependency makes testing easier by allowing dependency overrides. The @lru_cache decorator ensures Settings object is created only once (first call) and reused for subsequent calls, avoiding repeated file reads. This is especially important when reading from .env files which is a costly disk operation. The lru_cache behaves almost like a global variable but can be easily overridden for testing.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure .env file support for managing multiple environment-specific settings.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Install python-dotenv package using pip install python-dotenv",
+        "Create a .env file with settings in KEY='value' format",
+        "Add model_config attribute to Settings class with SettingsConfigDict(env_file='.env')",
+        "Use @lru_cache decorator on get_settings() to read .env file only once"
+      ],
+      "contextual_support": "A dotenv file (commonly named .env) is a hidden file containing environment variables. Files starting with a dot are hidden in Unix-like systems. Pydantic has built-in support for reading these files. The model_config attribute is used for Pydantic configuration (in Pydantic v2; v1 used an internal Config class). Reading from disk is costly, so @lru_cache prevents re-reading the file for each request while still allowing overrides during testing.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": "You now have a complete understanding of structuring larger FastAPI applications with multiple files, routers, sub-applications, and proper configuration management.",
+      "guidance_pattern": "Continuity",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You successfully learned how to organize FastAPI applications with APIRouter for modular code organization, mount sub-applications for independent APIs, use environment variables for configuration, implement Pydantic Settings with type validation and .env file support, and use settings as dependencies for testability. You can now build production-ready applications with proper separation of concerns, secure configuration management, and maintainable code structure.",
+      "next_action": "Explore Security utilities for handling authentication tokens properly, learn about Behind a Proxy configuration for production deployments, or review the Advanced User Guide for additional patterns like OAuth2 scopes and global dependencies"
+    }
+  ]
+}

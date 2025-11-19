@@ -1,0 +1,190 @@
+{
+  "action_id": "dependency_injection",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "FastAPI has a very powerful but intuitive Dependency Injection system. It is designed to be very simple to use, and to make it very easy for any developer to integrate other components with FastAPI. This is very useful when you need to: Have shared logic (the same code logic again and again), Share database connections, Enforce security, authentication, role requirements, etc. All these, while minimizing code repetition.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "What is 'Dependency Injection'? In programming, that there is a way for your code (in this case, your path operation functions) to declare things that it requires to work and use: 'dependencies'. And then, that system (in this case FastAPI) will take care of doing whatever is needed to provide your code with those needed dependencies ('inject' the dependencies).",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create a dependency function - It is just a function that can take all the same parameters that a path operation function can take. You can think of it as a path operation function without the decorator.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Define a function with query parameters (e.g., q: str, skip: int = 0, limit: int = 100)",
+        "The function returns the data (e.g., a dict containing those values)"
+      ],
+      "contextual_support": "The dependency expects optional query parameters with defaults. It has the same shape and structure that all your path operation functions have. It can return anything you want.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Import Depends from fastapi and declare the dependency in your path operation function.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Import Depends from fastapi",
+        "Use Depends with a new parameter in your path operation function (e.g., commons: Annotated[dict, Depends(common_parameters)])",
+        "Pass the dependency function to Depends() without calling it directly (don't add parenthesis at the end)"
+      ],
+      "contextual_support": "Although you use Depends in the parameters of your function the same way you use Body, Query, etc, Depends works a bit differently. You only give Depends a single parameter - something like a function. You don't call it directly. Whenever a new request arrives, FastAPI will: Call your dependency function with the correct parameters, Get the result from your function, Assign that result to the parameter in your path operation function.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You write shared code once and FastAPI takes care of calling it for your path operations. Notice that you don't have to create a special class and pass it somewhere to FastAPI to 'register' it or anything similar. You just pass it to Depends and FastAPI knows how to do the rest.",
+      "next_action": "Share Annotated dependencies to avoid code duplication by storing the Annotated value in a variable and using it in multiple places"
+    },
+    {
+      "type": "prompt",
+      "content": "Before diving deeper into the Dependency Injection system, let's upgrade the previous example. In the previous example, we were returning a dict from our dependency. But editors can't provide a lot of support (like completion) for dicts, because they can't know their keys and value types. We can do better using classes as dependencies.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create a class to use as a dependency. A Python class is a callable, so it can be used as a dependency in FastAPI.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Define a class with an __init__ method that has the same parameters as your previous dependency function",
+        "Declare your dependency using this class (e.g., commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)])",
+        "FastAPI will call the class and create an instance that will be passed to your function"
+      ],
+      "contextual_support": "The key factor is that a dependency should be a 'callable'. A callable in Python is anything that Python can 'call' like a function. A Python class is also a callable because to create an instance of a class, you use that same syntax. FastAPI actually checks that it is a callable (function, class or anything else) and the parameters defined. In both cases (function or class), the data will be converted, validated, documented on the OpenAPI schema, etc.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "FastAPI calls the class and creates an instance of that class, which will be passed as the parameter to your function. Declaring the type is encouraged as that way your editor will know what will be passed as the parameter, and then it can help you with code completion, type checks, etc.",
+      "next_action": "Use the shortcut syntax (Depends() without parameter) when the dependency is specifically a class that FastAPI will call to create an instance"
+    },
+    {
+      "type": "prompt",
+      "content": "You can create dependencies that have sub-dependencies. They can be as deep as you need them to be. FastAPI will take care of solving them.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create dependencies with sub-dependencies by declaring a dependency that itself has dependencies.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a first dependency function (e.g., query_extractor that returns a query parameter)",
+        "Create a second dependency function that declares the first dependency as a parameter using Depends",
+        "Use the second dependency in your path operation function",
+        "FastAPI will automatically solve the first dependency and pass its result to the second dependency"
+      ],
+      "contextual_support": "Even though a function is a dependency itself, it can also declare another dependency (it depends on something else). Notice that you are only declaring one dependency in the path operation function. But FastAPI will know that it has to solve the sub-dependency first, to pass the results to the main dependency while calling it. If one of your dependencies is declared multiple times for the same path operation, FastAPI will know to call that sub-dependency only once per request and save the returned value in a cache.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Apart from all the fancy words used here, the Dependency Injection system is quite simple. Just functions that look the same as the path operation functions. But still, it is very powerful, and allows you to declare arbitrarily deeply nested dependency 'graphs' (trees).",
+      "next_action": "See how useful dependency injection is in the chapters about security, where you will also see the amounts of code it will save you"
+    },
+    {
+      "type": "prompt",
+      "content": "FastAPI supports dependencies that do some extra steps after finishing (exit code, cleanup code, teardown code, closing code). This is useful for creating resources like database sessions that need to be closed after use.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create a dependency with yield for resource management (e.g., database connections).",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Use yield instead of return in your dependency function",
+        "Write setup code before the yield statement (executed before creating a response)",
+        "Yield the resource/value to be injected into path operations",
+        "Write cleanup code after the yield statement (executed after the response)",
+        "Optionally wrap in try/finally block for exception handling"
+      ],
+      "contextual_support": "Only the code prior to and including the yield statement is executed before creating a response. The yielded value is what is injected into path operations and other dependencies. The code following the yield statement is executed after the response has been delivered. You can use async or regular functions. Any function that is valid to use with @contextlib.contextmanager or @contextlib.asynccontextmanager would be valid to use as a FastAPI dependency.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Handle exceptions in dependencies with yield using try/except/finally blocks.",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Use a try block in a dependency with yield to receive exceptions from path operations",
+        "Use except to catch specific exceptions (e.g., except SomeException)",
+        "Use finally to ensure exit steps are executed regardless of exceptions",
+        "Always re-raise exceptions unless you are raising a different HTTPException"
+      ],
+      "contextual_support": "If you use a try block in a dependency with yield, you'll receive any exception that was thrown when using the dependency. You can look for that specific exception inside the dependency with except. If you catch an exception and don't raise it again, FastAPI won't be able to notice there was an exception. If you catch an exception in a dependency with yield, unless you are raising another HTTPException or similar, you should re-raise the original exception using raise.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Manage sub-dependencies with yield - FastAPI will ensure the exit code in each dependency with yield is run in the correct order.",
+      "guidance_pattern": "Defaults",
+      "subtasks": [
+        "Create multiple dependencies with yield that depend on each other",
+        "FastAPI will execute exit code in the correct order (dependencies are closed in reverse order)",
+        "You can mix dependencies with yield and dependencies with return",
+        "Use scope parameter in Depends() to control when dependencies are closed (scope='function' or scope='request')"
+      ],
+      "contextual_support": "You can have sub-dependencies and trees of sub-dependencies of any size and shape, and any or all of them can use yield. FastAPI will make sure that the exit code in each dependency with yield is run in the correct order. For example, if dependency_c has a dependency on dependency_b, and dependency_b on dependency_a, FastAPI ensures values are still available when exit code runs. By default, dependencies with yield have scope='request' (exit code runs after response is sent). Use scope='function' to close the dependency after the path operation function returns but before the response is sent.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now understand how to use dependencies with yield for resource management. FastAPI uses Python's Context Managers internally to achieve this. You can also use context managers directly inside FastAPI dependencies with yield by using with or async with statements inside the dependency function.",
+      "next_action": "Explore how dependency injection works with security in the security chapters, and learn about relational and NoSQL databases integration"
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "The Dependency Injection system makes FastAPI compatible with: all relational databases, NoSQL databases, external packages, external APIs, authentication and authorization systems, API usage monitoring systems, response data injection systems, etc. Although the hierarchical dependency injection system is very simple to define and use, it's still very powerful. You can define dependencies that in turn can define dependencies themselves, building a hierarchical tree of dependencies.",
+      "next_action": "See examples in the next chapters about relational and NoSQL databases, security, etc."
+    }
+  ]
+}

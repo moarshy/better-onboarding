@@ -1,0 +1,245 @@
+{
+  "action_id": "customize_docs",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "You can customize several metadata configurations in your FastAPI application. The documentation explains what fields are available in the OpenAPI specification and automatic API docs UIs, including title, summary, description, version, terms of service, contact info, and license information.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up basic API metadata by configuring the FastAPI app with title, description, version, and other OpenAPI fields.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Define metadata parameters in FastAPI() constructor",
+        "Add title, summary, and description fields",
+        "Set API version number",
+        "Configure contact information (optional)",
+        "Add license information with identifier or URL",
+        "Use Markdown in description field for formatting"
+      ],
+      "contextual_support": "These fields are used in the OpenAPI specification and displayed in the automatic API docs UIs. The description field supports Markdown formatting which will be rendered in the output.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "With this configuration, the automatic API docs will display all your metadata, including formatted descriptions with Markdown.",
+      "next_action": "Add metadata for tags to organize your path operations"
+    },
+    {
+      "type": "prompt",
+      "content": "You can add additional metadata for different tags used to group your path operations with the openapi_tags parameter. Tags help organize your API documentation and can include descriptions and links to external documentation.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create and configure tag metadata to organize path operations in the documentation.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a list of dictionaries for tag metadata",
+        "Add name (required), description, and externalDocs for each tag",
+        "Pass the list to openapi_tags parameter in FastAPI()",
+        "Use tags parameter in path operation decorators",
+        "Format descriptions with Markdown for emphasis"
+      ],
+      "contextual_support": "Tag metadata takes a list with one dictionary per tag. Each dictionary can contain name (required), description with Markdown support, and externalDocs with a description and URL. The order of tags in the list determines their display order in the docs UI.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "The docs now show all the additional metadata for your tags, including Markdown formatting. The order matches how you defined them in the list.",
+      "next_action": "Configure path operation details with tags, summaries, and descriptions"
+    },
+    {
+      "type": "prompt",
+      "content": "There are several parameters you can pass to your path operation decorator to configure individual endpoints. These parameters include response status codes, tags, summaries, descriptions, and deprecation markers that enhance your API documentation.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure individual path operations with detailed metadata and documentation.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Add status_code parameter to define HTTP response codes",
+        "Apply tags to group related path operations",
+        "Include summary and description parameters",
+        "Write descriptions in function docstrings with Markdown",
+        "Set response_description for response-specific docs",
+        "Mark deprecated endpoints with deprecated=True parameter"
+      ],
+      "contextual_support": "Parameters are passed directly to the path operation decorator, not to the function itself. Status codes will appear in responses and OpenAPI schema. Tags organize endpoints in the docs UI. Docstrings support Markdown and are displayed in interactive docs. FastAPI auto-generates a 'Successful response' description if none is provided.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You can now configure and add metadata for your path operations easily by passing parameters to the path operation decorators. Deprecated endpoints will be clearly marked in the interactive docs.",
+      "next_action": "Extend the OpenAPI schema with custom modifications"
+    },
+    {
+      "type": "prompt",
+      "content": "There are cases where you might need to modify the generated OpenAPI schema. FastAPI provides a way to override the OpenAPI generation process to add custom extensions or modifications to the schema.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Create a custom OpenAPI schema function to extend the generated schema with custom properties.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Write your FastAPI application normally",
+        "Import get_openapi from fastapi.openapi.utils",
+        "Create a custom_openapi() function",
+        "Check if schema is cached in app.openapi_schema",
+        "Generate schema using get_openapi() with app parameters",
+        "Modify the schema by adding custom extensions",
+        "Cache the schema in app.openapi_schema",
+        "Override app.openapi() method with custom function"
+      ],
+      "contextual_support": "The .openapi() method returns the OpenAPI schema. By default, it checks .openapi_schema property and generates the schema using get_openapi() if not cached. You can use .openapi_schema as a cache to avoid regenerating the schema on every request. The get_openapi() utility function accepts title, version, openapi_version, summary, description, and routes as parameters.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Once you visit the ReDoc documentation, you will see your custom modifications, such as a custom logo, displayed in the API docs.",
+      "next_action": "Configure Swagger UI parameters for enhanced documentation"
+    },
+    {
+      "type": "prompt",
+      "content": "You can configure extra Swagger UI parameters to customize the appearance and behavior of the interactive API documentation. FastAPI provides swagger_ui_parameters to pass configurations directly to Swagger UI.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure Swagger UI with custom parameters to control syntax highlighting, themes, and other UI behaviors.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Pass swagger_ui_parameters dict to FastAPI() constructor",
+        "Disable or enable syntax highlighting with syntaxHighlight",
+        "Change syntax highlighting theme with syntaxHighlight.theme",
+        "Override default parameters like deepLinking",
+        "Reference official Swagger UI docs for additional parameters"
+      ],
+      "contextual_support": "FastAPI converts configurations to JSON for JavaScript compatibility. Default configurations include dom_id, layout, deepLinking, and showExtensions. You can override any default by setting a different value in swagger_ui_parameters. JavaScript-only configurations (like functions) require overriding the Swagger UI path operation.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Swagger UI will now reflect your configuration changes, including custom themes and behavior modifications.",
+      "next_action": "Set up custom CDN or self-host documentation assets"
+    },
+    {
+      "type": "prompt",
+      "content": "The API docs use Swagger UI and ReDoc, which need JavaScript and CSS files. By default, files are served from a CDN, but you can customize this to use a different CDN or serve files yourself for offline access or restricted network environments.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure custom CDN URLs or self-host documentation assets for complete control over static files.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Disable automatic docs by setting docs_url=None and redoc_url=None",
+        "Import get_swagger_ui_html and get_redoc_html from fastapi.openapi.docs",
+        "Create custom path operations for /docs and /redoc",
+        "Specify custom CDN URLs for swagger_js_url and swagger_css_url",
+        "For self-hosting: create static/ directory and download required files",
+        "Mount StaticFiles() instance to serve local files",
+        "Test static file serving at /static/ endpoints",
+        "Update custom docs functions to use local static file URLs"
+      ],
+      "contextual_support": "Custom CDNs are useful for restricted URLs or specific requirements. Self-hosting is valuable for offline apps or local networks. Required files: swagger-ui-bundle.js, swagger-ui.css for Swagger UI; redoc.standalone.js for ReDoc. The swagger_ui_redirect path operation is a helper for OAuth2 integration.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Your docs now load assets from your custom CDN or local static files. For self-hosted setups, you can disconnect from the internet and still access fully functional API documentation.",
+      "next_action": "Configure OpenAPI URL and docs URLs for production deployment"
+    },
+    {
+      "type": "prompt",
+      "content": "By default, the OpenAPI schema is served at /openapi.json, Swagger UI at /docs, and ReDoc at /redoc. You can configure these URLs or disable them completely for production or security requirements.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Customize or disable OpenAPI schema and documentation URLs.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Set openapi_url parameter to change OpenAPI schema endpoint",
+        "Set openapi_url=None to disable schema completely",
+        "Configure docs_url parameter for Swagger UI location",
+        "Set docs_url=None to disable Swagger UI",
+        "Configure redoc_url parameter for ReDoc location",
+        "Set redoc_url=None to disable ReDoc"
+      ],
+      "contextual_support": "Changing openapi_url affects where the OpenAPI schema is served. Disabling it with None also disables documentation UIs that depend on it. You can set custom paths for docs and redoc independently, or disable them individually while keeping the schema accessible.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "Your API documentation is now configured with custom URLs or disabled as needed for your deployment environment. Consumers can access the documentation at your specified endpoints.",
+      "next_action": null
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "action_id": "security_auth",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Security, authentication and authorization are complex topics that normally require a big amount of effort and code (50% or more in many frameworks). FastAPI provides tools to handle Security easily, rapidly, in a standard way using OAuth2, JWT tokens, and OpenAPI standards. The framework integrates automatic interactive documentation, making it great for frontend teams, third-party applications, and debugging. You can implement authentication with username/password, handle JWT tokens, secure password hashing, and configure CORS for production APIs—all without compromising flexibility or security.",
+      "guidance_pattern": "Defaults, Expectations",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement basic OAuth2 authentication with password flow using FastAPI's security utilities.",
+      "guidance_pattern": "Inline Cues, Contextual Support",
+      "subtasks": [
+        "Install python-multipart if not using fastapi[standard]: pip install python-multipart",
+        "Create main.py with OAuth2PasswordBearer instance using tokenUrl='token'",
+        "Add a path operation that uses oauth2_scheme as a dependency with Depends",
+        "Run the application with: fastapi dev main.py",
+        "Check the interactive docs at http://127.0.0.1:8000/docs",
+        "Verify the 'Authorize' button appears in the docs interface"
+      ],
+      "contextual_support": "OAuth2 uses 'form data' for sending username and password, which is why python-multipart is needed. The tokenUrl parameter declares where clients should send credentials to get tokens. FastAPI automatically integrates this into OpenAPI schema and interactive docs. The oauth2_scheme dependency will extract the Authorization header with Bearer token and return it as a string, or respond with 401 if missing.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "In just 3 or 4 extra lines, you already have a primitive form of security with automatic API documentation showing an Authorize button and lock icons on protected endpoints.",
+      "next_action": "Create user models and get_current_user dependency to retrieve actual user data from tokens"
+    },
+    {
+      "type": "work",
+      "content": "Extend the authentication system to retrieve and inject the current user into path operations.",
+      "guidance_pattern": "Inline Cues, Hints",
+      "subtasks": [
+        "Create a Pydantic User model with fields like username, email, full_name, disabled",
+        "Create a get_current_user dependency function that depends on oauth2_scheme",
+        "Implement a fake_decode_token utility function that converts token string to User model",
+        "Use Depends(get_current_user) in path operations to inject the current_user",
+        "Declare current_user parameter with User type annotation for completion and type checks"
+      ],
+      "contextual_support": "Dependencies can have sub-dependencies in FastAPI. The get_current_user function receives the token from oauth2_scheme and converts it to a User model. This dependency system allows multiple endpoints to reuse the same security mechanism. You can use any model or data type—Pydantic models, dicts, strings, or database instances. The security and dependency injection code is written once but can be used by thousands of endpoints.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You can now get the current user directly in your path operation function. You are already halfway there with the security implementation.",
+      "next_action": "Add the /token path operation and implement JWT tokens with password hashing for production-ready security"
+    },
+    {
+      "type": "work",
+      "content": "Implement production-ready security with JWT tokens and password hashing using PyJWT and pwdlib.",
+      "guidance_pattern": "Defaults, Inline Cues, Contextual Support",
+      "subtasks": [
+        "Install PyJWT library: pip install pyjwt",
+        "Install pwdlib with Argon2 support: pip install 'pwdlib[argon2]'",
+        "Generate a secure SECRET_KEY using: openssl rand -hex 32",
+        "Create SECRET_KEY and ALGORITHM='HS256' variables for JWT signing",
+        "Set up ACCESS_TOKEN_EXPIRE_MINUTES for token expiration",
+        "Import pwd_context from pwdlib and create PasswordHash instance",
+        "Create utility functions: hash_password, verify_password, authenticate_user",
+        "Create get_password_hash and verify_password functions using pwd_context",
+        "Update fake_users_db to store hashed passwords instead of plaintext",
+        "Define Token Pydantic model for the token endpoint response",
+        "Create create_access_token function to generate JWT tokens with expiration",
+        "Update get_current_user to decode and verify JWT tokens",
+        "Create /token path operation that accepts OAuth2PasswordRequestForm",
+        "In /token endpoint: authenticate user, create access token, return Token response"
+      ],
+      "contextual_support": "JWT tokens are signed strings that encode JSON data—not encrypted but verifiable. They expire after a set time (e.g., 1 week), forcing re-authentication and limiting stolen token risk. Password hashing converts passwords to irreversible gibberish using Argon2 algorithm, so database theft won't expose plaintext passwords. The 'sub' key in JWT contains the user identifier. PyJWT handles token generation/verification, while pwdlib handles secure password hashing. You can configure pwdlib to read passwords from Django or Flask apps for migration scenarios.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now have a secure FastAPI application using OAuth2 and JWT standards. The interactive docs work with real authentication—authorize with username 'johndoe' and password 'secret' to test. Notice that plaintext passwords are never stored or sent after initial authentication; only tokens are used. The Authorization header shows 'Bearer' followed by the JWT token.",
+      "next_action": "Configure CORS middleware to enable secure cross-origin requests from frontend applications"
+    },
+    {
+      "type": "work",
+      "content": "Configure CORS (Cross-Origin Resource Sharing) to allow frontend applications from different origins to communicate with your backend API.",
+      "guidance_pattern": "Defaults, Inline Cues",
+      "subtasks": [
+        "Import CORSMiddleware from fastapi.middleware.cors",
+        "Create a list of allowed origins as strings (e.g., ['http://localhost:8080'])",
+        "Add CORSMiddleware to your FastAPI app using app.add_middleware()",
+        "Configure allow_origins with your list of frontend URLs",
+        "Set allow_credentials=True if your API uses cookies or Authorization headers",
+        "Configure allow_methods to specify HTTP methods or use ['*'] for all",
+        "Configure allow_headers to specify headers or use ['*'] for all",
+        "Optionally set expose_headers for response headers accessible to browser",
+        "Optionally set max_age for browser CORS cache duration (default 600 seconds)"
+      ],
+      "contextual_support": "An origin is the combination of protocol (http/https), domain, and port. Different origins cannot communicate by default due to browser security. CORS allows backends to authorize specific origins. The backend responds to OPTIONS preflight requests from browsers with appropriate headers. While you can use '*' as a wildcard, this excludes credentials (cookies, Authorization headers), so it's better to explicitly specify allowed origins. CORSMiddleware parameters are restrictive by default for security. If allow_credentials=True, you cannot use wildcards for origins, methods, or headers—all must be explicitly specified.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You have successfully configured CORS for your FastAPI application. Your backend can now securely handle requests from frontend applications running on different origins, with proper control over credentials, methods, and headers.",
+      "next_action": "Learn about OAuth2 scopes in the Advanced User Guide for fine-grained permission systems, or explore deployment with HTTPS using Traefik and Let's Encrypt"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "action_id": "testing",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "Thanks to Starlette, testing FastAPI applications is easy and enjoyable. It is based on HTTPX, which in turn is designed based on Requests, so it's very familiar and intuitive. With it, you can use pytest directly with FastAPI.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Install httpx and set up TestClient for basic testing",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Create a virtual environment and activate it",
+        "Install httpx: pip install httpx",
+        "Import TestClient from fastapi.testclient",
+        "Create a TestClient by passing your FastAPI application to it",
+        "Create test functions with names starting with test_ (pytest conventions)",
+        "Use the TestClient object the same way as you do with httpx",
+        "Write simple assert statements with standard Python expressions"
+      ],
+      "contextual_support": "Notice that the testing functions are normal def, not async def. And the calls to the client are also normal calls, not using await. This allows you to use pytest directly without complications.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Organize tests in a separate file structure",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Create a file structure with app directory containing __init__.py and main.py",
+        "Create test_main.py in the same package directory",
+        "Use relative imports to import the app object from the main module",
+        "Write test code following the same patterns as before"
+      ],
+      "contextual_support": "In a real application, you probably would have your tests in a different file. And your FastAPI application might also be composed of several files/modules, etc. Because this file is in the same package, you can use relative imports to import the object app from the main module.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Write comprehensive tests for different API scenarios",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Test GET operations that could return errors",
+        "Test POST operations that could return several errors",
+        "Test operations requiring headers (e.g., X-Token header)",
+        "Pass path or query parameters by adding them to the URL",
+        "Pass JSON body using the json parameter with a Python dict",
+        "Send Form Data using the data parameter instead of json",
+        "Pass headers using a dict in the headers parameter",
+        "Pass cookies using a dict in the cookies parameter"
+      ],
+      "contextual_support": "Whenever you need the client to pass information in the request and you don't know how to, you can search (Google) how to do it in httpx, or even how to do it with requests, as HTTPX's design is based on Requests' design. Note that the TestClient receives data that can be converted to JSON, not Pydantic models. If you have a Pydantic model in your test and you want to send its data to the application during testing, you can use the jsonable_encoder.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Install and run pytest",
+      "guidance_pattern": "Defaults",
+      "subtasks": [
+        "Create a virtual environment and activate it",
+        "Install pytest: pip install pytest",
+        "Run the tests with: pytest"
+      ],
+      "contextual_support": "It will detect the files and tests automatically, execute them, and report the results back to you.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "pytest will execute tests automatically and report results. You should see output showing collected items, test execution progress, and pass/fail status (e.g., 'test_main.py ......  [100%]' and '1 passed in 0.03s').",
+      "next_action": "If you want to call async functions in your tests apart from sending requests to your FastAPI application (e.g. asynchronous database functions), have a look at the Async Tests in the advanced tutorial."
+    },
+    {
+      "type": "prompt",
+      "content": "You have already seen how to test your FastAPI applications using the provided TestClient. Up to now, you have only seen how to write synchronous tests, without using async functions. Being able to use asynchronous functions in your tests could be useful, for example, when you're querying your database asynchronously. Imagine you want to test sending requests to your FastAPI application and then verify that your backend successfully wrote the correct data in the database, while using an async database library.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Set up async tests using pytest.mark.anyio and AsyncClient",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Install anyio for async test support",
+        "Import AsyncClient from httpx",
+        "Mark test functions with @pytest.mark.anyio decorator",
+        "Define test functions as async def instead of def",
+        "Create an AsyncClient with the app",
+        "Send async requests using await",
+        "Call and await other async functions in your tests"
+      ],
+      "contextual_support": "Even if your FastAPI application uses normal def functions instead of async def, it is still an async application underneath. The TestClient does some magic inside to call the asynchronous FastAPI application in your normal def test functions, using standard pytest. But that magic doesn't work anymore when we're using it inside asynchronous functions. By running our tests asynchronously, we can no longer use the TestClient inside our test functions. Note that the test function is now async def instead of just def as before when using the TestClient. Note that we're using async/await with the new AsyncClient - the request is asynchronous.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You can run your tests as usual via pytest. The marker @pytest.mark.anyio tells pytest that this test function should be called asynchronously.",
+      "next_action": "If your application relies on lifespan events, the AsyncClient won't trigger these events. To ensure they are triggered, use LifespanManager from florimondmanca/asgi-lifespan. If you encounter a RuntimeError: Task attached to a different loop when integrating asynchronous function calls in your tests, remember to instantiate objects that need an event loop only within async functions, e.g. an @app.on_event('startup') callback."
+    },
+    {
+      "type": "prompt",
+      "content": "There are some scenarios where you might want to override a dependency during testing. You don't want the original dependency to run (nor any of the sub-dependencies it might have). Instead, you want to provide a different dependency that will be used only during tests (possibly only some specific tests), and will provide a value that can be used where the value of the original dependency was used. An example could be that you have an external authentication provider that you need to call. You send it a token and it returns an authenticated user. This provider might be charging you per request, and calling it might take some extra time than if you had a fixed mock user for tests. You probably want to test the external provider once, but not necessarily call it for every test that runs.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Override dependencies for testing using app.dependency_overrides",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": [
+        "Access the app.dependency_overrides attribute (a simple dict)",
+        "Set the original dependency function as the key",
+        "Set your dependency override function as the value",
+        "FastAPI will call the override instead of the original dependency",
+        "Reset overrides by setting app.dependency_overrides to an empty dict: app.dependency_overrides = {}"
+      ],
+      "contextual_support": "You can set a dependency override for a dependency used anywhere in your FastAPI application. The original dependency could be used in a path operation function, a path operation decorator (when you don't use the return value), a .include_router() call, etc. FastAPI will still be able to override it. If you want to override a dependency only during some tests, you can set the override at the beginning of the test (inside the test function) and reset it at the end (at the end of the test function).",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You have successfully configured dependency overrides for testing. Your tests can now use mock dependencies instead of calling external services or expensive operations.",
+      "next_action": "For testing database interactions, refer to the SQLModel documentation which includes a tutorial on using SQLModel with FastAPI and a section about testing SQL databases."
+    },
+    {
+      "type": "prompt",
+      "content": "You can study about databases, SQL, and SQLModel in the SQLModel docs. There's a mini tutorial on using SQLModel with FastAPI. That tutorial includes a section about testing SQL databases.",
+      "guidance_pattern": "Hints",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Learn about testing database interactions",
+      "guidance_pattern": "Hints",
+      "subtasks": [
+        "Visit the SQLModel documentation at https://sqlmodel.tiangolo.com/",
+        "Review the tutorial on using SQLModel with FastAPI at https://sqlmodel.tiangolo.com/tutorial/fastapi/",
+        "Study the section about testing SQL databases at https://sqlmodel.tiangolo.com/tutorial/fastapi/tests/"
+      ],
+      "contextual_support": "The SQLModel documentation provides comprehensive guidance on testing database interactions with FastAPI, including setting up test databases, creating test fixtures, and verifying database operations.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You now have comprehensive knowledge of testing FastAPI applications, including basic tests with TestClient, async tests with AsyncClient, dependency mocking, and database testing patterns. Your test suite should cover all critical API functionality with proper isolation and mocking strategies.",
+      "next_action": "Continue building your application with confidence, knowing you have a solid testing foundation. Consider implementing continuous integration (CI) to run your tests automatically on every code change."
+    }
+  ]
+}

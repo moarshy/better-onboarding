@@ -1,0 +1,110 @@
+{
+  "action_id": "optimize_performance",
+  "steps": [
+    {
+      "type": "prompt",
+      "content": "FastAPI provides exceptional performance through asynchronous code, making it one of the fastest Python frameworks available. Independent TechEmpower benchmarks show FastAPI applications running under Uvicorn as one of the fastest Python frameworks, only below Starlette and Uvicorn themselves. By following performance optimization best practices, including using async/await patterns, custom response classes, and proper server configuration with multiple workers, you can achieve higher performance and handle more concurrent requests efficiently.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "Understanding async patterns: When using third-party libraries that support 'await', declare your path operation functions with 'async def'. For libraries without async support (most database libraries), use normal 'def'. If your application doesn't communicate with external services, use 'async def'. If unsure, use normal 'def'. FastAPI will work asynchronously in all cases and remain extremely fast, but following these guidelines enables additional performance optimizations.",
+      "guidance_pattern": "Inline Cues",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Implement async path operation functions with proper async/await syntax",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Identify third-party libraries that require 'await' keyword",
+        "Declare path operation functions with 'async def' for async libraries",
+        "Use 'await' keyword when calling async library functions",
+        "Use normal 'def' for libraries without async support",
+        "Mix 'def' and 'async def' as needed for different endpoints"
+      ],
+      "contextual_support": "You can only use 'await' inside functions created with 'async def'. FastAPI will handle both types correctly - normal 'def' functions are run in an external threadpool while 'async def' functions run asynchronously. This flexibility allows you to optimize each endpoint individually based on its specific requirements.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "For maximum performance with large responses, use custom response classes like ORJSONResponse instead of returning dictionaries. By default, FastAPI inspects every item to ensure JSON serializability. When you're certain content is serializable, passing it directly to a response class avoids this overhead and provides much faster response times.",
+      "guidance_pattern": "Hints",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure custom response classes for performance optimization",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Install orjson library: pip install orjson",
+        "Import ORJSONResponse from fastapi.responses",
+        "Set response_class=ORJSONResponse in path operation decorator",
+        "Pass serializable data directly to avoid jsonable_encoder overhead",
+        "Optionally set default_response_class at FastAPI app level"
+      ],
+      "contextual_support": "The response_class parameter defines both the response format and the 'media type' in OpenAPI documentation. For large responses, returning a Response directly is much faster than returning a dictionary. ORJSONResponse is only available in FastAPI, not in Starlette, and provides significant performance improvements for JSON serialization.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "prompt",
+      "content": "To handle more requests and take advantage of multiple CPU cores, configure Uvicorn with multiple worker processes. This provides replication and parallelization, allowing your application to serve more concurrent users effectively. Workers are particularly valuable when not using container orchestration systems.",
+      "guidance_pattern": "Defaults",
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Configure server with multiple worker processes for production deployment",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Determine optimal worker count based on CPU cores",
+        "Start server with --workers flag: fastapi run --workers 4 main.py",
+        "Alternative: uvicorn main:app --host 0.0.0.0 --port 8080 --workers 4",
+        "Monitor worker process IDs and startup logs",
+        "Verify all workers start successfully and are ready"
+      ],
+      "contextual_support": "Using multiple workers parallelizes execution across CPU cores, enabling your application to handle more requests. The --workers option starts multiple processes with a parent process manager. When using containers like Docker or Kubernetes, you typically run a single Uvicorn process per container instead, letting the orchestration system handle replication.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "work",
+      "content": "Understand and apply concurrency vs parallelism concepts appropriately",
+      "guidance_pattern": null,
+      "subtasks": [
+        "Identify I/O bound operations (database queries, API calls, file operations)",
+        "Use async/await for I/O bound operations to leverage concurrency",
+        "Identify CPU bound operations (image processing, machine learning)",
+        "Use multiprocessing/workers for CPU bound operations",
+        "Combine both strategies for mixed workloads"
+      ],
+      "contextual_support": "Asynchronous code (concurrency) excels when there's a lot of waiting for I/O operations - the computer can switch to other tasks while waiting. This is ideal for web applications with many users and network communication. Parallelism (multiple workers) is better for CPU-intensive tasks where actual computation takes most of the time. FastAPI allows you to leverage both simultaneously for optimal performance.",
+      "acknowledgement": null,
+      "next_action": null
+    },
+    {
+      "type": "follow_up",
+      "content": null,
+      "guidance_pattern": null,
+      "subtasks": null,
+      "contextual_support": null,
+      "acknowledgement": "You have successfully optimized your FastAPI application for performance! Your API now uses async patterns for efficient I/O handling, custom response classes for faster JSON serialization, and multiple worker processes to take advantage of all CPU cores. With these optimizations, you're achieving performance comparable to or better than NodeJS frameworks and on par with compiled languages like Go.",
+      "next_action": "Continue to deployment configuration by learning about FastAPI in Containers (Docker) for additional deployment strategies, or explore the Benchmarks documentation to understand how FastAPI compares to other frameworks. For advanced use cases, consider implementing StreamingResponse for large file transfers or custom response classes tailored to your specific needs."
+    }
+  ]
+}
