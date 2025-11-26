@@ -2,538 +2,413 @@
 """
 Better Onboarding - Interactive CLI Guide
 
-Run this script to start an interactive onboarding session guided by
-Claude and the Better Onboarding framework.
+Meet Sherpa - your expert guide through the learning terrain.
+An active Claude-powered guide that walks you through learning
+a new technology step by step.
 
 Usage:
-    uv run run_onboarding.py --journey <path_to_onboarding_report>
-    uv run run_onboarding.py --resume <session_id>
-    uv run run_onboarding.py --list  # List available journeys and sessions
+    uv run python run_onboarding.py --journey <path_to_onboarding_report>
+    uv run python run_onboarding.py --list
 """
 
 import asyncio
 import argparse
 from pathlib import Path
 from datetime import datetime
-from typing import Optional
 
 from rich.console import Console
+from rich.panel import Panel
+from rich.markdown import Markdown
+from rich.prompt import Prompt
+from rich.status import Status
 
-from src.onboarding_cli.display import OnboardingDisplay
-from src.onboarding_cli.prompts import OnboardingPrompts
 from src.onboarding_cli.theme import OnboardingTheme
 from src.core.session_manager import SessionManager
 from src.agents.onboarding_agent import OnboardingAgent
 from src.analytics.tracker import AnalyticsTracker
-from src.analytics.aggregator import AnalyticsAggregator
 from src.utils.journey_loader import (
     load_journey,
     find_journey_reports,
     get_project_name_from_report,
 )
-from src.schemas.journey_map import JourneyMap, PartMap, KeyAction, Step
 
 
-async def run_help_mode(
-    agent: OnboardingAgent,
-    action: KeyAction,
-    step: Step,
-    display: OnboardingDisplay,
-    prompts: OnboardingPrompts,
-    session_manager: SessionManager,
-    session,
-    tracker: AnalyticsTracker,
-) -> None:
+class ConversationalOnboarding:
     """
-    Run the help conversation mode.
+    Conversational onboarding experience powered by Claude.
 
-    Args:
-        agent: The onboarding agent
-        action: Current action
-        step: Current step
-        display: Display manager
-        prompts: Prompts handler
-        session_manager: Session manager
-        session: Current session
-        tracker: Analytics tracker
+    Claude actively guides the user through each step, explains concepts,
+    answers questions, and celebrates progress.
     """
-    display.print_help_header()
 
-    # Start conversation with current context
-    await agent.start_conversation(action, step)
+    def __init__(
+        self,
+        journey_path: str,
+        console: Console,
+        session_manager: SessionManager,
+    ):
+        self.journey_path = journey_path
+        self.console = console
+        self.session_manager = session_manager
 
-    while True:
-        question = prompts.get_help_question()
+        # Load journey data
+        self.journey_map, self.part_maps = load_journey(journey_path)
 
-        if question is None:  # User wants to go back
-            break
+        # Initialize agent
+        self.agent = OnboardingAgent(self.journey_map, self.part_maps)
 
-        # Track help request
-        tracker.help_requested(
-            session_id=session.session_id,
-            action_id=action.id,
-            step_index=session.current_step_index,
-            question=question,
-        )
+        # State tracking
+        self.current_action_index = 0
+        self.current_step_index = 0
+        self.session = None
+        self.tracker = None
 
-        # Add to conversation history
-        session_manager.add_conversation_entry(
-            session=session,
-            role="user",
-            content=question,
-        )
+    def print_sherpa(self, message: str) -> None:
+        """Print a message from Sherpa with nice formatting."""
+        self.console.print()
+        self.console.print(Panel(
+            Markdown(message),
+            title="[bold green]Sherpa[/bold green]",
+            border_style="green",
+            padding=(1, 2),
+        ))
+        self.console.print()
 
-        # Get Claude's response
-        display.console.print()
-        try:
-            response = await agent.get_guidance(question)
+    async def agent_thinking(self, coro, message: str = "Sherpa is thinking..."):
+        """
+        Run an agent coroutine with a thinking indicator.
 
-            display.print_conversation_message("assistant", response)
+        Args:
+            coro: The coroutine to run (agent method call)
+            message: The thinking message to display
 
-            # Track response
-            tracker.help_response_received(
-                session_id=session.session_id,
-                action_id=action.id,
-                step_index=session.current_step_index,
-                response_length=len(response),
+        Returns:
+            The result of the coroutine
+        """
+        with Status(f"[green]{message}[/green]", console=self.console, spinner="dots"):
+            return await coro
+
+    def print_progress(self) -> None:
+        """Print current progress indicator."""
+        total_actions = len(self.journey_map.key_actions)
+        action_num = self.current_action_index + 1
+
+        if self.current_action_index < total_actions:
+            action = self.journey_map.key_actions[self.current_action_index]
+            part_map = self.part_maps.get(action.id)
+            total_steps = len(part_map.steps) if part_map else 0
+            step_num = self.current_step_index + 1
+
+            self.console.print(
+                f"[dim]Progress: Action {action_num}/{total_actions} "
+                f"| Step {step_num}/{total_steps}[/dim]"
             )
 
-            # Add to conversation history
-            session_manager.add_conversation_entry(
-                session=session,
+    def get_user_input(self) -> str:
+        """Get input from the user."""
+        self.print_progress()
+        return Prompt.ask("[bold cyan]You[/bold cyan]")
+
+    async def run(self) -> None:
+        """Run the conversational onboarding session."""
+        # Create session for tracking
+        self.session = self.session_manager.create_session(
+            journey_map=self.journey_map,
+            journey_map_path=self.journey_path,
+            part_maps=self.part_maps,
+        )
+        self.tracker = AnalyticsTracker(
+            self.session_manager.get_session_dir(self.session.session_id)
+        )
+        self.tracker.session_started(self.session.session_id, self.journey_map.project_name)
+
+        # Header
+        self.console.print()
+        self.console.print(Panel(
+            f"[bold]{self.journey_map.project_name}[/bold] Onboarding",
+            subtitle=f"Session: {self.session.session_id}",
+            style="cyan",
+        ))
+
+        try:
+            async with self.agent:
+                # Phase 1: Introduce the journey
+                intro = await self.agent_thinking(
+                    self.agent.introduce_journey(),
+                    "Sherpa is preparing your journey..."
+                )
+                self.print_sherpa(intro)
+
+                # Wait for user to confirm before starting
+                self.console.print("[dim]Press Enter or type 'ready' to begin...[/dim]")
+                user_input = self.get_user_input().strip().lower()
+
+                if user_input in ('quit', 'exit', 'q'):
+                    self.console.print("[yellow]See you next time![/yellow]")
+                    return
+
+                # Main conversation loop
+                await self.conversation_loop()
+
+        except KeyboardInterrupt:
+            self.console.print("\n[yellow]Session paused. Your progress has been saved.[/yellow]")
+        finally:
+            self.session_manager.save_session(self.session)
+
+    async def conversation_loop(self) -> None:
+        """Main conversation loop."""
+        # Start with first action
+        action_intro = await self.agent_thinking(
+            self.agent.introduce_action(self.current_action_index),
+            "Sherpa is introducing the first action..."
+        )
+        self.print_sherpa(action_intro)
+
+        while self.current_action_index < len(self.journey_map.key_actions):
+            # Get user input
+            user_input = self.get_user_input().strip().lower()
+
+            # Handle special commands
+            if user_input in ('quit', 'exit', 'q'):
+                self.console.print("[yellow]Saving your progress...[/yellow]")
+                break
+
+            if user_input in ('skip', 's'):
+                # Skip current step/action
+                response = await self.advance_step(skipped=True)
+                self.print_sherpa(response)
+                continue
+
+            if user_input in ('ready', 'next', 'done', 'continue', 'c', 'n', 'yes', 'y', "let's go", 'lets go', 'go'):
+                # User is ready to proceed
+                response = await self.advance_step()
+                self.print_sherpa(response)
+                continue
+
+            if user_input in ('help', 'h', '?'):
+                self.show_help()
+                continue
+
+            if user_input in ('progress', 'status'):
+                self.show_detailed_progress()
+                continue
+
+            # Regular conversation - let Claude handle it
+            response = await self.agent_thinking(
+                self.agent.handle_user_response(user_input),
+                "Sherpa is thinking..."
+            )
+            self.print_sherpa(response)
+
+            # Log the conversation
+            self.session_manager.add_conversation_entry(
+                self.session,
+                role="user",
+                content=user_input,
+            )
+            self.session_manager.add_conversation_entry(
+                self.session,
                 role="assistant",
                 content=response,
             )
-        except Exception as e:
-            display.print_error(f"Error getting response: {e}")
 
-    await agent.end_conversation()
+    async def advance_step(self, skipped: bool = False) -> str:
+        """Advance to the next step or action."""
+        action = self.journey_map.key_actions[self.current_action_index]
+        part_map = self.part_maps.get(action.id)
 
+        if part_map:
+            # Track step completion
+            if skipped:
+                self.tracker.step_skipped(
+                    self.session.session_id,
+                    action.id,
+                    self.current_step_index,
+                )
+            else:
+                self.tracker.step_completed(
+                    self.session.session_id,
+                    action.id,
+                    self.current_step_index,
+                    time_spent_seconds=0,  # TODO: track actual time
+                )
 
-def handle_blocker_report(
-    display: OnboardingDisplay,
-    prompts: OnboardingPrompts,
-    session_manager: SessionManager,
-    session,
-    action: KeyAction,
-    tracker: AnalyticsTracker,
-) -> None:
-    """
-    Handle blocker reporting.
+            self.current_step_index += 1
 
-    Args:
-        display: Display manager
-        prompts: Prompts handler
-        session_manager: Session manager
-        session: Current session
-        action: Current action
-        tracker: Analytics tracker
-    """
-    display.print_blocker_prompt()
+            # Check if more steps in this action
+            if self.current_step_index < len(part_map.steps):
+                return await self.agent_thinking(
+                    self.agent.introduce_step(
+                        self.current_action_index,
+                        self.current_step_index,
+                    ),
+                    "Sherpa is preparing the next step..."
+                )
 
-    description = prompts.get_blocker_description()
-    if description is None:
-        return
-
-    severity = prompts.get_blocker_severity()
-
-    blocker = session_manager.add_blocker(
-        session=session,
-        action_id=action.id,
-        description=description,
-        step_index=session.current_step_index,
-        severity=severity,
-    )
-
-    tracker.blocker_reported(session_id=session.session_id, blocker=blocker)
-
-    display.print_success(f"Blocker reported (ID: {blocker.id}). Thank you for the feedback!")
-
-
-async def run_onboarding_loop(
-    session,
-    journey_map: JourneyMap,
-    part_maps: dict[str, PartMap],
-    display: OnboardingDisplay,
-    prompts: OnboardingPrompts,
-    session_manager: SessionManager,
-    tracker: AnalyticsTracker,
-) -> None:
-    """
-    Main onboarding loop - guides user through all actions sequentially.
-
-    Args:
-        session: The user session
-        journey_map: The journey map
-        part_maps: Dictionary of action_id -> PartMap
-        display: Display manager
-        prompts: Prompts handler
-        session_manager: Session manager
-        tracker: Analytics tracker
-    """
-    agent = OnboardingAgent(journey_map, part_maps)
-
-    # Find starting position
-    action_ids = [a.id for a in journey_map.key_actions]
-    start_action_idx = 0
-    if session.current_action_id in action_ids:
-        start_action_idx = action_ids.index(session.current_action_id)
-
-    # Update session status
-    session.status = "in_progress"
-    session_manager.save_session(session)
-
-    step_start_time = datetime.now()
-
-    # Iterate through actions sequentially
-    for action_idx in range(start_action_idx, len(journey_map.key_actions)):
-        action = journey_map.key_actions[action_idx]
-        part_map = part_maps.get(action.id)
-
-        if not part_map:
-            display.print_warning(f"No part map found for action: {action.name}")
-            continue
-
-        # Update current action
-        session.current_action_id = action.id
-        session_manager.update_action_status(session, action.id, "in_progress")
-
-        # Track action start
-        tracker.action_started(
-            session_id=session.session_id,
-            action_id=action.id,
-            action_name=action.name,
+        # Action complete - move to next action
+        self.tracker.action_completed(
+            self.session.session_id,
+            action.id,
+            time_spent_seconds=0,
         )
 
-        # Display action header
-        display.print_action_header(action, action_idx + 1, len(journey_map.key_actions))
+        self.current_action_index += 1
+        self.current_step_index = 0
 
-        # Find starting step (for resumed sessions)
-        start_step_idx = 0
-        if action.id == session.current_action_id:
-            start_step_idx = session.current_step_index
-
-        action_start_time = datetime.now()
-        action_skipped = False
-
-        # Iterate through steps
-        for step_idx in range(start_step_idx, len(part_map.steps)):
-            step = part_map.steps[step_idx]
-
-            # Update current step
-            session.current_step_index = step_idx
-            session_manager.update_step_status(session, action.id, step_idx, "in_progress")
-
-            # Track step start
-            tracker.step_started(
-                session_id=session.session_id,
-                action_id=action.id,
-                step_index=step_idx,
-                step_type=step.type,
+        if self.current_action_index >= len(self.journey_map.key_actions):
+            # Journey complete!
+            self.session.status = "completed"
+            return await self.agent_thinking(
+                self.agent.complete_journey(),
+                "Sherpa is celebrating your achievement..."
             )
 
-            step_start_time = datetime.now()
+        # Introduce next action
+        return await self.agent_thinking(
+            self.agent.introduce_action(self.current_action_index),
+            "Sherpa is preparing the next action..."
+        )
 
-            # Display the step
-            display.print_step(step, step_idx, len(part_map.steps))
+    def show_help(self) -> None:
+        """Show help information."""
+        help_text = """
+**Commands:**
+- Type naturally to ask Sherpa questions
+- `ready` / `next` / `done` - Move to next step
+- `skip` - Skip current step
+- `progress` - Show detailed progress
+- `quit` - Save and exit
 
-            # Handle user input
-            while True:
-                choice = prompts.get_step_action()
+**Tips:**
+- Ask questions anytime - Sherpa is here to help!
+- Take your time with each step
+- It's okay to skip steps you already know
+        """
+        self.console.print(Panel(
+            Markdown(help_text),
+            title="Help",
+            border_style="blue",
+        ))
 
-                if choice == "continue":
-                    # Complete step
-                    time_spent = int((datetime.now() - step_start_time).total_seconds())
-                    session_manager.update_step_status(session, action.id, step_idx, "completed")
-                    tracker.step_completed(
-                        session_id=session.session_id,
-                        action_id=action.id,
-                        step_index=step_idx,
-                        time_spent_seconds=time_spent,
-                    )
-                    display.print_success("Step completed!")
-                    break
+    def show_detailed_progress(self) -> None:
+        """Show detailed progress information."""
+        self.console.print()
+        self.console.print("[bold]Your Progress[/bold]")
+        self.console.print()
 
-                elif choice == "help":
-                    await run_help_mode(
-                        agent, action, step, display, prompts,
-                        session_manager, session, tracker
-                    )
-                    # Re-display the step after help
-                    display.print_step(step, step_idx, len(part_map.steps))
+        for i, action in enumerate(self.journey_map.key_actions):
+            if i < self.current_action_index:
+                status = "[green]✔ Completed[/green]"
+            elif i == self.current_action_index:
+                status = "[yellow]▶ In Progress[/yellow]"
+            else:
+                status = "[dim]○ Not Started[/dim]"
 
-                elif choice == "blocker":
-                    handle_blocker_report(
-                        display, prompts, session_manager, session, action, tracker
-                    )
+            self.console.print(f"  {i+1}. {status} {action.name}")
 
-                elif choice == "skip":
-                    if prompts.confirm_skip():
-                        session_manager.update_step_status(session, action.id, step_idx, "skipped")
-                        tracker.step_skipped(
-                            session_id=session.session_id,
-                            action_id=action.id,
-                            step_index=step_idx,
-                        )
-                        display.print_warning("Step skipped.")
-                        break
-
-                elif choice == "quit":
-                    if prompts.confirm_quit():
-                        # Save and exit
-                        time_spent = int((datetime.now() - step_start_time).total_seconds())
-                        session.total_session_time_seconds += time_spent
-                        session_manager.save_session(session)
-                        tracker.session_paused(
-                            session_id=session.session_id,
-                            action_id=action.id,
-                            step_index=step_idx,
-                        )
-                        display.print_info("Session saved. You can resume later!")
-                        display.print_session_summary(session)
-                        return
-
-            # Reset step timer for next step
-            step_start_time = datetime.now()
-
-        # Complete action (if not skipped entirely)
-        if not action_skipped:
-            action_time = int((datetime.now() - action_start_time).total_seconds())
-            session_manager.update_action_status(session, action.id, "completed")
-            tracker.action_completed(
-                session_id=session.session_id,
-                action_id=action.id,
-                time_spent_seconds=action_time,
-            )
-            display.print_success(f"Action '{action.name}' completed!")
-            display.console.print()
-
-        # Reset for next action
-        session.current_step_index = 0
-
-    # Journey completed!
-    session.status = "completed"
-    session_manager.save_session(session)
-
-    # Compute analytics
-    analytics = AnalyticsAggregator.compute_session_analytics(session)
-
-    tracker.session_completed(
-        session_id=session.session_id,
-        completion_rate=analytics.completion_rate,
-        total_time_seconds=analytics.total_time_seconds,
-    )
-
-    display.print_completion(journey_map.project_name)
-    display.print_session_summary(session)
+        self.console.print()
 
 
-def list_available(display: OnboardingDisplay, session_manager: SessionManager) -> None:
-    """List available journeys and sessions."""
-    display.print_header("Better Onboarding", "Available Journeys & Sessions")
+def list_available(console: Console) -> None:
+    """List available journeys."""
+    console.print()
+    console.print(Panel(
+        "[bold]Better Onboarding[/bold]",
+        subtitle="Available Journeys",
+        style="cyan",
+    ))
+    console.print()
 
-    # Find journeys
     reports = find_journey_reports()
     if reports:
-        display.console.print("[bold]Available Journeys:[/bold]")
         for idx, report in enumerate(reports, 1):
             project_name = get_project_name_from_report(report)
-            display.console.print(f"  [{idx}] {project_name} ({report})")
-        display.console.print()
+            console.print(f"  [{idx}] [bold]{project_name}[/bold]")
+            console.print(f"      [dim]{report}[/dim]")
+            console.print()
     else:
-        display.print_warning("No journey maps found in data/ directory.")
-        display.console.print()
-
-    # Find sessions
-    sessions = session_manager.list_sessions()
-    if sessions:
-        display.console.print("[bold]Existing Sessions:[/bold]")
-        for session in sessions[:10]:  # Show last 10
-            progress = session_manager.get_progress_summary(session)
-            status_icon = OnboardingTheme.get_status_icon(session.status)
-            display.console.print(
-                f"  {status_icon} {session.session_id} - {session.project_name} "
-                f"({progress['completion_rate']:.0f}% complete)"
-            )
-        display.console.print()
-    else:
-        display.console.print("[dim]No existing sessions.[/dim]")
-        display.console.print()
+        console.print("[yellow]No journey maps found.[/yellow]")
+        console.print("[dim]Run the journey generator first:[/dim]")
+        console.print("[dim]  uv run python run_agent.py -r <repo_url>[/dim]")
 
 
 async def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="Better Onboarding - Interactive CLI Guide",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  uv run run_onboarding.py --journey data/experiment_fastapi_*/onboarding_report
-  uv run run_onboarding.py --resume fastapi_20251120_123456
-  uv run run_onboarding.py --list
-        """,
+        description="Better Onboarding - Interactive Claude-Powered Guide",
     )
     parser.add_argument(
         "--journey", "-j",
         help="Path to the onboarding_report directory",
     )
     parser.add_argument(
-        "--resume", "-r",
-        help="Resume a session by ID",
-    )
-    parser.add_argument(
         "--list", "-l",
         action="store_true",
-        help="List available journeys and sessions",
+        help="List available journeys",
     )
 
     args = parser.parse_args()
 
-    # Initialize components
+    # Setup
     console = Console(theme=OnboardingTheme.get_rich_theme())
-    display = OnboardingDisplay(console)
-    prompts = OnboardingPrompts(console)
     session_manager = SessionManager()
 
     # Handle --list
     if args.list:
-        list_available(display, session_manager)
+        list_available(console)
         return
 
-    # Handle --resume
-    if args.resume:
-        try:
-            session = session_manager.load_session(args.resume)
-            journey_map, part_maps = load_journey(session.journey_map_path)
-
-            tracker = AnalyticsTracker(session_manager.get_session_dir(session.session_id))
-            progress = session_manager.get_progress_summary(session)
-            tracker.session_resumed(session.session_id, progress["completion_rate"])
-
-            display.print_header(
-                f"Better Onboarding - {journey_map.project_name}",
-                "Resuming session..."
-            )
-            display.print_journey_overview(journey_map, session)
-
-            await run_onboarding_loop(
-                session, journey_map, part_maps,
-                display, prompts, session_manager, tracker
-            )
-        except FileNotFoundError as e:
-            display.print_error(f"Session not found: {args.resume}")
-            return
-        return
-
-    # Handle --journey (start new)
+    # Handle --journey
     if args.journey:
-        journey_path = Path(args.journey)
-        if not journey_path.exists():
-            display.print_error(f"Journey path not found: {args.journey}")
+        journey_path = args.journey
+
+        if not Path(journey_path).exists():
+            console.print(f"[red]Journey path not found: {journey_path}[/red]")
             return
 
-        journey_map, part_maps = load_journey(str(journey_path))
-
-        # Create new session
-        session = session_manager.create_session(
-            journey_map=journey_map,
-            journey_map_path=str(journey_path),
-            part_maps=part_maps,
+        onboarding = ConversationalOnboarding(
+            journey_path=journey_path,
+            console=console,
+            session_manager=session_manager,
         )
-
-        tracker = AnalyticsTracker(session_manager.get_session_dir(session.session_id))
-        tracker.session_started(session.session_id, journey_map.project_name)
-
-        display.print_header(
-            f"Better Onboarding - {journey_map.project_name}",
-            f"Session: {session.session_id}"
-        )
-        display.print_welcome(journey_map.project_name)
-        display.print_journey_overview(journey_map, session)
-        display.print_actions_list(journey_map, session)
-
-        prompts.press_enter_to_continue()
-
-        await run_onboarding_loop(
-            session, journey_map, part_maps,
-            display, prompts, session_manager, tracker
-        )
+        await onboarding.run()
         return
 
-    # No arguments - interactive selection
-    display.print_header("Better Onboarding", "Interactive Onboarding Guide")
-
-    # Check for existing sessions
-    sessions = session_manager.list_sessions()
-    if sessions:
-        session_infos = [
-            {
-                "id": s.session_id,
-                "project": s.project_name,
-                "progress": session_manager.get_progress_summary(s)["completion_rate"],
-                "last_activity": s.last_activity_at.strftime("%Y-%m-%d %H:%M"),
-            }
-            for s in sessions[:5]
-        ]
-        session_id = prompts.select_session(session_infos)
-        if session_id:
-            # Resume selected session
-            session = session_manager.load_session(session_id)
-            journey_map, part_maps = load_journey(session.journey_map_path)
-
-            tracker = AnalyticsTracker(session_manager.get_session_dir(session.session_id))
-            progress = session_manager.get_progress_summary(session)
-            tracker.session_resumed(session.session_id, progress["completion_rate"])
-
-            display.print_journey_overview(journey_map, session)
-
-            await run_onboarding_loop(
-                session, journey_map, part_maps,
-                display, prompts, session_manager, tracker
-            )
-            return
-
-    # Start new session - select journey
+    # No args - interactive selection
     reports = find_journey_reports()
     if not reports:
-        display.print_error(
-            "No journey maps found. Run the journey generator first:\n"
-            "  uv run run_agent.py -r <repo_url>"
-        )
+        list_available(console)
         return
 
-    journey_infos = [
-        {
-            "path": str(report),
-            "project": get_project_name_from_report(report),
-        }
-        for report in reports
-    ]
-    journey_path = prompts.select_journey(journey_infos)
-    if not journey_path:
-        return
+    console.print()
+    console.print(Panel(
+        "[bold]Better Onboarding[/bold]\n\n"
+        "Meet Sherpa - your expert guide through the learning terrain.\n"
+        "Powered by Claude to help you learn new technologies step by step.",
+        style="cyan",
+    ))
+    console.print()
 
-    journey_map, part_maps = load_journey(journey_path)
+    console.print("[bold]Available Journeys:[/bold]")
+    for idx, report in enumerate(reports, 1):
+        project_name = get_project_name_from_report(report)
+        console.print(f"  [{idx}] {project_name}")
 
-    session = session_manager.create_session(
-        journey_map=journey_map,
-        journey_map_path=journey_path,
-        part_maps=part_maps,
+    console.print()
+    choice = Prompt.ask(
+        "Select a journey",
+        choices=[str(i) for i in range(1, len(reports) + 1)],
+        default="1",
     )
 
-    tracker = AnalyticsTracker(session_manager.get_session_dir(session.session_id))
-    tracker.session_started(session.session_id, journey_map.project_name)
+    journey_path = str(reports[int(choice) - 1])
 
-    display.print_welcome(journey_map.project_name)
-    display.print_journey_overview(journey_map, session)
-    display.print_actions_list(journey_map, session)
-
-    prompts.press_enter_to_continue()
-
-    await run_onboarding_loop(
-        session, journey_map, part_maps,
-        display, prompts, session_manager, tracker
+    onboarding = ConversationalOnboarding(
+        journey_path=journey_path,
+        console=console,
+        session_manager=session_manager,
     )
+    await onboarding.run()
 
 
 if __name__ == "__main__":

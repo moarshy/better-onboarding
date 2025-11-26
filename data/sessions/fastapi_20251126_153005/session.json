@@ -1,5 +1,5 @@
 {
-  "session_id": "fastapi_20251126_151126",
+  "session_id": "fastapi_20251126_153005",
   "user_id": null,
   "journey_map_path": "data/experiment_fastapi_20251119_101429/onboarding_report",
   "project_name": "FastAPI",
@@ -2060,8 +2060,8 @@
   ],
   "blockers": [],
   "conversation_history": [],
-  "created_at": "2025-11-26T15:11:26.575711",
-  "last_activity_at": "2025-11-26T15:11:26.576065",
+  "created_at": "2025-11-26T15:30:05.925794",
+  "last_activity_at": "2025-11-26T15:30:05.925996",
   "total_session_time_seconds": 0,
   "environment": {},
   "custom_data": {}

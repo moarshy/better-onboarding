@@ -1,14 +1,19 @@
-# Onboarding Agent Plan
+# Onboarding Agent (Sherpa)
 
 ## Overview
 
-The **Onboarding Agent** is an interactive CLI tool that guides users through documentation onboarding journeys using pre-generated journey maps. Built with Rich for terminal UI and powered by Claude for conversational guidance.
+The **Onboarding Agent** is a conversational CLI tool that actively guides users through documentation onboarding journeys. Meet **Sherpa** - your expert guide through the learning terrain. Just like mountain Sherpas guide climbers to summit peaks, Sherpa guides developers through their onboarding journey.
+
+Unlike passive help systems, Sherpa acts as an **active guide** - introducing each step, explaining concepts, checking understanding, and celebrating progress.
+
+Built with Rich for terminal UI and powered by Claude for conversational guidance.
 
 ## Design Decisions
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Flow Style | Sequential | Guide through all key actions in order |
+| Flow Style | Conversational | Claude leads the conversation, user responds naturally |
+| Claude Role | Active Guide | Introduces steps, checks understanding, adapts to user |
 | Claude Access | Guidance only | No command execution for safety |
 | Storage | Project directory (`data/sessions/`) | Keep sessions with experiment data |
 | Analytics | Full insights | Progress, conversations, blockers, D1/D7/D30 patterns |
@@ -18,20 +23,20 @@ The **Onboarding Agent** is an interactive CLI tool that guides users through do
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    run_onboarding.py                        │
-│                    (CLI Entry Point)                        │
+│            (ConversationalOnboarding Entry Point)           │
 └─────────────────────────────────────────────────────────────┘
                               │
         ┌─────────────────────┼─────────────────────┐
         ▼                     ▼                     ▼
 ┌───────────────┐    ┌───────────────┐    ┌───────────────┐
-│ OnboardingCLI │    │OnboardingAgent│    │SessionManager │
-│   (Rich UI)   │◄──►│ (Orchestrator)│◄──►│  (Persist)    │
-└───────────────┘    └───────────────┐    └───────────────┘
+│  Rich Panel   │    │OnboardingAgent│    │SessionManager │
+│  (Claude UI)  │◄──►│(Active Guide) │◄──►│  (Persist)    │
+└───────────────┘    └───────────────┘    └───────────────┘
         │                     │                     │
         ▼                     ▼                     ▼
 ┌───────────────┐    ┌───────────────┐    ┌───────────────┐
-│DisplayManager │    │ClaudeSDKClient│    │AnalyticsTracker│
-│(Progress/UI)  │    │(Guidance Only)│    │(Full Insights) │
+│  Markdown     │    │ClaudeSDKClient│    │AnalyticsTracker│
+│  Rendering    │    │(Guidance Only)│    │(Full Insights) │
 └───────────────┘    └───────────────┘    └───────────────┘
                               │
                               ▼
@@ -90,67 +95,218 @@ uv run run_onboarding.py --resume fastapi_20251120_123456
 uv run run_onboarding.py --list
 ```
 
+## Complete Onboarding Flow
+
+### High-Level Flow
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         USER STARTS SESSION                              │
+│                    uv run python run_onboarding.py                       │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│  1. INITIALIZATION                                                       │
+│     • Load journey map (JourneyMap + PartMaps from onboarding_report)   │
+│     • Create session (SessionManager)                                    │
+│     • Start analytics tracking                                           │
+│     • Connect to Claude (OnboardingAgent)                                │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│  2. JOURNEY INTRODUCTION                                                 │
+│     Sherpa: "Welcome! You'll learn FastAPI..."                          │
+│     • What the project is                                                │
+│     • The end goal (Core Use)                                            │
+│     • Overview of key actions                                            │
+│     • "Ready to start?"                                                  │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│  3. ACTION LOOP (for each of N actions)                                 │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  3a. INTRODUCE ACTION                                              │  │
+│  │      Sherpa: "Now let's work on [Action Name]..."                 │  │
+│  │      • Goal of this action                                         │  │
+│  │      • Why it matters                                              │  │
+│  │      • What they'll do                                             │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                           │
+│                              ▼                                           │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  3b. STEP LOOP (for each step in action)                          │  │
+│  │  ┌─────────────────────────────────────────────────────────────┐  │  │
+│  │  │  INTRODUCE STEP                                              │  │  │
+│  │  │  Claude explains: PROMPT → WORK → FOLLOW_UP                  │  │  │
+│  │  └─────────────────────────────────────────────────────────────┘  │  │
+│  │                         │                                          │  │
+│  │                         ▼                                          │  │
+│  │  ┌─────────────────────────────────────────────────────────────┐  │  │
+│  │  │  CONVERSATION (until user says "ready/next/done")            │  │  │
+│  │  │                                                              │  │  │
+│  │  │  User: "How do I do X?"                                      │  │  │
+│  │  │  Sherpa: [answers with examples]                             │  │  │
+│  │  │                                                              │  │  │
+│  │  │  User: "I'm stuck"                                           │  │  │
+│  │  │  Sherpa: [breaks down problem, offers alternatives]          │  │  │
+│  │  │                                                              │  │  │
+│  │  │  User: "done" ──────────────────────► advance_step()         │  │  │
+│  │  │  User: "skip" ──────────────────────► advance_step(skip)     │  │  │
+│  │  └─────────────────────────────────────────────────────────────┘  │  │
+│  │                         │                                          │  │
+│  │                         ▼                                          │  │
+│  │              [Next step or complete action]                        │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                           │
+│                              ▼                                           │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  3c. COMPLETE ACTION                                               │  │
+│  │      Sherpa: "Great job! You've completed [Action]..."            │  │
+│  │      • Summary of accomplishment                                   │  │
+│  │      • Tease next action                                           │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│  4. JOURNEY COMPLETE                                                     │
+│     Sherpa: "Congratulations! You've completed the journey!"            │
+│     • Celebration                                                        │
+│     • Summary of all learned                                             │
+│     • Next steps for continued learning                                  │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Data Flow
+
+```
+run_onboarding.py (ConversationalOnboarding)
+       │
+       ├──► OnboardingAgent ──► Claude API
+       │         │
+       │         └──► Prompts: introduce_journey()
+       │                       introduce_action()
+       │                       introduce_step()
+       │                       handle_user_response()
+       │                       complete_action()
+       │                       complete_journey()
+       │
+       ├──► SessionManager ──► data/sessions/{id}/session.json
+       │
+       └──► AnalyticsTracker ──► data/sessions/{id}/analytics/events.jsonl
+```
+
+### User Commands During Conversation
+
+| Input | Action |
+|-------|--------|
+| Natural text | Claude responds contextually |
+| `ready` / `next` / `done` / `yes` | Advance to next step |
+| `skip` | Skip current step |
+| `progress` | Show detailed progress |
+| `help` | Show commands |
+| `quit` | Save and exit |
+
 ## CLI Interface
 
-### Main View
+### Conversational Session
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│  Better Onboarding - FastAPI                               │
-│  ══════════════════════════════════════════════════════════│
-│                                                            │
-│  Core Use: Building production-ready REST APIs with        │
-│  automatic documentation and type validation               │
-│                                                            │
-│  Your Progress: ████████░░░░░░░░░░░░░░ 35% (6/17 actions)  │
-│                                                            │
-│  Current Action: [4/17] Learn Core Concepts                │
-│  ──────────────────────────────────────────────────────────│
-│                                                            │
-│  Step 2/3: WORK                                            │
-│  ┌────────────────────────────────────────────────────────┐│
-│  │ Subtasks:                                              ││
-│  │ ✔ Create path parameters (/items/{item_id})           ││
-│  │ ○ Add query parameters (?skip=0&limit=10)             ││
-│  │ ○ Handle request body with Pydantic models            ││
-│  └────────────────────────────────────────────────────────┘│
-│                                                            │
-│  [C]ontinue  [H]elp  [B]locker  [S]kip  [Q]uit            │
-└────────────────────────────────────────────────────────────┘
+╭──────────────────────────────────────────────────────────╮
+│              FastAPI Onboarding                          │
+│              Session: fastapi_20251120_123456            │
+╰──────────────────────────────────────────────────────────╯
+
+╭─────────────────────── Sherpa ───────────────────────────╮
+│                                                          │
+│  Welcome to your FastAPI learning journey! 🎉            │
+│                                                          │
+│  FastAPI is a modern, fast web framework for building    │
+│  APIs with Python. By the end of this journey, you'll    │
+│  be able to build production-ready REST APIs with        │
+│  automatic documentation and type validation.            │
+│                                                          │
+│  We'll cover 6 key actions together:                     │
+│  1. Set Up Development Environment                       │
+│  2. Create Your First API                                │
+│  3. Learn Core Concepts                                  │
+│  ...                                                     │
+│                                                          │
+│  Ready to start with "Set Up Development Environment"?   │
+│                                                          │
+╰──────────────────────────────────────────────────────────╯
+
+Progress: Action 1/6 | Step 1/3
+You: yes, let's go!
 ```
 
-### Help Mode (Claude Conversation)
+### User Commands
 
-```
-┌────────────────────────────────────────────────────────────┐
-│  Ask Claude for Help                                       │
-│                                                            │
-│  Type your question and press Enter.                       │
-│  Type 'back' to return to the step.                        │
-│                                                            │
-│  You: How do I add a path parameter?                       │
-│                                                            │
-│  Claude: Great question! In FastAPI, you declare path      │
-│  parameters using Python type hints...                     │
-│                                                            │
-│  > _                                                       │
-└────────────────────────────────────────────────────────────┘
-```
+During the conversation, users can:
+- **Type naturally** - Ask questions, share progress, express confusion
+- `ready` / `next` / `done` - Signal readiness to proceed
+- `skip` - Skip the current step
+- `progress` - View detailed progress
+- `help` - Show available commands
+- `quit` - Save and exit
 
 ## Key Components
 
 ### OnboardingAgent (`src/agents/onboarding_agent.py`)
 
-Claude-powered guidance agent that provides context-aware help:
+Active Claude-powered guide that leads users through the onboarding journey:
 
-- **Guidance Only**: No tool execution, purely conversational
-- **Context Aware**: System prompt includes current action, step, and documentation
-- **Streaming Support**: Can stream responses for better UX
+- **Active Guide**: Claude introduces each step, doesn't wait to be asked
+- **Conversational**: Natural back-and-forth dialogue
+- **Context Aware**: Tracks current action, step, and adapts responses
+- **Encouraging**: Celebrates progress and keeps motivation high
 
 ```python
 agent = OnboardingAgent(journey_map, part_maps)
-await agent.start_conversation(action, step)
-response = await agent.get_guidance("How do I do X?")
+
+async with agent:
+    # Claude welcomes user and overviews the journey
+    intro = await agent.introduce_journey()
+
+    # Claude introduces each action
+    action_intro = await agent.introduce_action(action_index)
+
+    # Claude guides through each step
+    step_intro = await agent.introduce_step(action_index, step_index)
+
+    # Claude responds to user questions and progress
+    response = await agent.handle_user_response("I'm confused about X")
+
+    # Claude celebrates completion
+    congrats = await agent.complete_journey()
+```
+
+### ConversationalOnboarding (`run_onboarding.py`)
+
+Main orchestrator that manages the conversation flow:
+
+```python
+class ConversationalOnboarding:
+    async def run(self) -> None:
+        async with self.agent:
+            intro = await self.agent.introduce_journey()
+            self.print_claude(intro)
+            await self.conversation_loop()
+
+    async def conversation_loop(self) -> None:
+        while self.current_action_index < len(self.journey_map.key_actions):
+            user_input = self.get_user_input()
+
+            # Handle commands or let Claude respond
+            if user_input in ('ready', 'next', 'done'):
+                response = await self.advance_step()
+            else:
+                response = await self.agent.handle_user_response(user_input)
+
+            self.print_claude(response)
 ```
 
 ### SessionManager (`src/core/session_manager.py`)

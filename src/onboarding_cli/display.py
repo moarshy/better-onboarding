@@ -123,16 +123,9 @@ class OnboardingDisplay:
             session: The user's session
             highlight_current: Whether to highlight the current action
         """
-        table = Table(
-            title="Key Actions",
-            box=SIMPLE,
-            show_header=True,
-            header_style="bold",
-        )
-        table.add_column("#", style="dim", width=3)
-        table.add_column("Status", width=3)
-        table.add_column("Action", style="bold")
-        table.add_column("Goal", style="italic dim")
+        self.console.print()
+        self.console.print("[bold]Key Actions[/bold]")
+        self.console.print()
 
         for idx, action in enumerate(journey_map.key_actions, 1):
             # Get action progress
@@ -145,19 +138,25 @@ class OnboardingDisplay:
             # Style based on current
             is_current = action.id == session.current_action_id
             icon = self.theme.get_status_icon(status)
-            name_style = "bold yellow" if is_current and highlight_current else ""
 
-            # Truncate goal for display
-            goal = action.goal[:60] + "..." if len(action.goal) > 60 else action.goal
+            # Format number with padding
+            num = f"{idx:2d}"
 
-            table.add_row(
-                str(idx),
-                icon,
-                f"[{name_style}]{action.name}[/]" if name_style else action.name,
-                goal,
-            )
+            # Highlight current action
+            if is_current and highlight_current:
+                action_name = f"[bold yellow]{action.name}[/bold yellow]"
+                pointer = "[yellow]>[/yellow]"
+            else:
+                action_name = f"[bold]{action.name}[/bold]"
+                pointer = " "
 
-        self.console.print(table)
+            # Truncate goal
+            goal_preview = action.goal[:50] + "..." if len(action.goal) > 50 else action.goal
+
+            self.console.print(f"  {pointer} {num}. {icon} {action_name}")
+            self.console.print(f"        [dim]{goal_preview}[/dim]")
+
+        self.console.print()
 
     def print_action_header(
         self,
